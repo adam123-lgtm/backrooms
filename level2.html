@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Backrooms - Level 2 (Pipe Dreams)</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #061318; font-family: 'Courier New', 'Segoe UI', Tahoma, sans-serif; color: #d7f3f7; }
+    canvas { display: block; width: 100%; height: 100%; filter: contrast(1.06) saturate(1.05); }
+
+    #mp-bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 80; background: rgba(8, 24, 30, 0.92); border: 1px solid rgba(122, 229, 245, 0.45); padding: 6px 10px; border-radius: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 97vw; font-size: 0.78rem; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    #mp-bar button, #mp-bar input { background: #0e2c36; color: #9beeff; border: 1px solid rgba(122, 229, 245, 0.45); border-radius: 6px; padding: 4px 8px; font-size: 0.78rem; outline: none; }
+    #mp-bar button { cursor: pointer; font-weight: bold; }
+    #mp-bar button.active-mic { background: #37a85d; color: #051409; border-color: #6eff9d; }
+    #mp-bar input { width: 105px; user-select: text; -webkit-user-select: text; }
+
+    #chat-box { position: fixed; bottom: 14px; right: 14px; width: min(310px, 86vw); z-index: 75; background: rgba(7, 22, 28, 0.88); border: 1px solid rgba(122, 229, 245, 0.35); border-radius: 10px; padding: 8px; font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; flex-direction: column; gap: 6px; }
+    #chat-messages { max-height: 135px; overflow-y: auto; touch-action: pan-y; font-size: 0.78rem; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
+    .chat-sys { color: #ff9d76; font-weight: bold; }
+    .chat-row { display: flex; gap: 6px; }
+    #chat-input { flex: 1; background: #0c252e; color: #d7f7ff; border: 1px solid rgba(122, 229, 245, 0.35); border-radius: 6px; padding: 5px 8px; font-size: 0.8rem; user-select: text; -webkit-user-select: text; outline: none; }
+    #chat-send { background: #48c9d9; color: #05161a; border: none; border-radius: 6px; padding: 5px 10px; font-weight: bold; cursor: pointer; }
+    #mp-toast { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 85; background: rgba(120, 20, 20, 0.92); border: 1px solid #ff7676; color: #fff; padding: 7px 16px; border-radius: 8px; font-size: 0.86rem; display: none; font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+    #vhs-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 6; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 4px), radial-gradient(circle, transparent 58%, rgba(0, 12, 18, 0.65) 100%); }
+    #hud { position: fixed; inset: 14px; pointer-events: none; z-index: 12; font-size: 0.9rem; text-shadow: 0 0 6px rgba(130, 230, 255, 0.45); }
+    #rec { position: absolute; top: 44px; right: 0; display: flex; align-items: center; gap: 6px; font-weight: bold; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff2a2a; animation: blink 1s infinite; }
+    @keyframes blink { 0%,49%{opacity:1;} 50%,100%{opacity:0.2;} }
+    #level-tag { position: absolute; top: 44px; left: 0; font-size: 0.85rem; }
+    #alert-box { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 10px; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 1.05rem; font-weight: bold; z-index: 25; display: none; text-align: center; background: rgba(80, 0, 0, 0.82); border: 2px solid #ff4040; color: #ffdede; }
+    #crosshair { position: fixed; top: 50%; left: 50%; width: 5px; height: 5px; background: rgba(200, 245, 255, 0.55); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
+    .overlay { position: fixed; inset: 0; background: rgba(4, 14, 18, 0.92); display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; z-index: 50; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    .card { background: rgba(10, 28, 36, 0.95); border: 1px solid rgba(110, 220, 240, 0.35); border-radius: 14px; padding: 24px; max-width: 420px; width: 100%; }
+    .card h1 { color: #7ae5f5; margin: 0 0 8px; }
+    .card p { color: #c7e6ec; line-height: 1.7; margin: 0 0 20px; }
+    .btn { background: #48c9d9; color: #05161a; border: none; padding: 13px 26px; font-size: 1.02rem; font-weight: bold; border-radius: 10px; cursor: pointer; width: 100%; }
+    .btn-secondary { background: transparent; color: #7ae5f5; border: 1px solid rgba(122, 229, 245, 0.45); margin-top: 10px; padding: 10px; font-size: 0.9rem; }
+    #jumpscare { position: fixed; inset: 0; background: #1c0000; z-index: 100; display: none; align-items: center; justify-content: center; animation: strobe 0.08s infinite alternate; }
+    @keyframes strobe { 0%{background:#1a0000;} 100%{background:#5a0000;} }
+    .big-head { width: 290px; height: 320px; background: #0a0a0c; border-radius: 50%; position: relative; box-shadow: 0 0 110px #ff0000; animation: shake 0.04s infinite alternate; }
+    .big-eye { position: absolute; top: 90px; width: 70px; height: 70px; background: #fff; border-radius: 50%; box-shadow: 0 0 28px #ff0000; }
+    .big-eye::after { content: ''; position: absolute; top: 26px; left: 26px; width: 18px; height: 18px; background: #000; border-radius: 50%; }
+    .big-eye.l { left: 42px; } .big-eye.r { right: 42px; }
+    .big-mouth { position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%); width: 130px; height: 76px; background: #220000; border: 4px solid #ff2020; border-radius: 40%; }
+    .big-mouth::before, .big-mouth::after { content: ''; position: absolute; left: 8px; right: 8px; height: 17px; background: repeating-linear-gradient(90deg, #fff8e8 0 10px, #d8d4ca 10px 12px); clip-path: polygon(0 0,100% 0,94% 100%,84% 35%,74% 100%,64% 35%,54% 100%,44% 35%,34% 100%,24% 35%,14% 100%,6% 35%); }
+    .big-mouth::before { top: 0; }
+    .big-mouth::after { bottom: 0; transform: rotate(180deg); }
+    @keyframes shake { from{transform:translate(-16px,10px) scale(1.1);} to{transform:translate(16px,-10px) scale(1.25);} }
+    #mobile-controls { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none; }
+    #joystick-zone { position: absolute; bottom: 26px; left: 26px; width: 120px; height: 120px; border-radius: 50%; background: rgba(122, 229, 245, 0.16); border: 2px solid rgba(122, 229, 245, 0.5); pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+    #joystick-knob { width: 48px; height: 48px; border-radius: 50%; background: rgba(122, 229, 245, 0.85); }
+    #look-zone { position: absolute; top: 0; right: 0; width: 55%; height: 100%; pointer-events: auto; }
+    #locker-btn { position: absolute; bottom: 34px; right: 24px; width: 82px; height: 82px; border-radius: 50%; background: rgba(122, 229, 245, 0.25); border: 2px solid #7ae5f5; color: #e8fbff; font-weight: bold; pointer-events: auto; }
+  </style>
+</head>
+<body>
+
+  <div id="mp-bar">
+    <input id="mp-name" type="text" placeholder="اسمك" value="Explorer" style="width:82px;" />
+    <button id="mp-host" type="button">إنشاء غرفة</button>
+    <button id="mp-solo" type="button">غرفة فردية</button>
+    <input id="mp-join-id" type="text" placeholder="رمز الغرفة" />
+    <button id="mp-join" type="button">دخول</button>
+    <button id="mp-mic" type="button">🎤 مايك: مطفأ</button>
+    <span id="mp-status">غير متصل</span>
+  </div>
+
+  <div id="mp-toast"></div>
+
+  <div id="chat-box">
+    <div id="chat-messages"></div>
+    <div class="chat-row">
+      <input id="chat-input" type="text" placeholder="اكتب رسالة للشات..." maxlength="160" />
+      <button id="chat-send" type="button">إرسال</button>
+    </div>
+  </div>
+
+  <div id="vhs-overlay"></div>
+  <div id="crosshair"></div>
+  <div id="hud"><div id="rec"><span class="dot"></span> REC</div><div id="level-tag">LEVEL 2 • PIPE DREAMS • [E] خزانة</div></div>
+  <div id="alert-box">⚠️ لا تتحرك! الوحش يدور حولك!</div>
+
+  <div id="start-screen" class="overlay">
+    <div class="card">
+      <h1>LEVEL 2 - PIPE DREAMS</h1>
+      <p>استكشف الممرات الصناعية المظلمة، واحذر من <b>المتنكر الأبيض</b>. ابحث عن باب <b>EXIT</b> واضغط <b>E</b> للاختباء في الخزائن.</p>
+      <button id="start-btn" class="btn">ابدأ Level 2</button>
+    </div>
+  </div>
+
+  <div id="end-screen" class="overlay" style="display:none;">
+    <div class="card">
+      <h1 id="end-title">انتهت التجربة</h1>
+      <p id="end-msg"></p>
+      <button id="retry-btn" class="btn">متاهة جديدة (إعادة Level 1)</button>
+      <button id="go0-btn" class="btn btn-secondary">العودة إلى Level 0</button>
+    </div>
+  </div>
+
+  <div id="jumpscare"><div class="big-head"><div class="big-eye l"></div><div class="big-eye r"></div><div class="big-mouth"></div></div></div>
+  <div id="mobile-controls">
+    <div id="look-zone"></div>
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
+    <button id="locker-btn" type="button">خزانة</button>
+  </div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script>
+    const GRID = 13, CELL = 4.5, WALL_H = 4.0;
+    let MAP = [], mazeGroup = null, waterMesh = null;
+    const INITIAL_LEVEL = 2; // يغيّر إلى 2 في ملف Level 2 المستقل
+    let currentLevel = INITIAL_LEVEL, levelTransitionPending = false;
+    const spawnPos = new THREE.Vector3(CELL, 1.65, CELL), exitPos = new THREE.Vector3(0, 1.4, 0), mirrorPos = new THREE.Vector3(0, 2.0, 0);
+    let currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a;
+    const lockers = [];
+
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b252d); scene.fog = new THREE.FogExp2(0x0b252d, 0.068);
+    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 55); camera.rotation.order = 'YXZ'; scene.add(camera);
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); document.body.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xbceef7, 0x164452, 0.85));
+
+    const flashlight = new THREE.SpotLight(0xe4fbff, 3.0, 24, Math.PI / 4.5, 0.5, 1.0);
+    const fTarget = new THREE.Object3D(); fTarget.position.set(0, -0.05, -5); camera.add(flashlight, fTarget); flashlight.target = fTarget;
+
+    function makeTileTex(c1, c2, repeatX = 1, repeatY = 1) {
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const ctx = cv.getContext('2d');
+      ctx.fillStyle = c1; ctx.fillRect(0, 0, 128, 128); ctx.strokeStyle = c2; ctx.lineWidth = 3;
+      for (let i = 0; i <= 128; i += 32) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 128); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(128, i); ctx.stroke(); }
+      const tex = new THREE.CanvasTexture(cv); if (repeatX > 1 || repeatY > 1) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(repeatX, repeatY); } return tex;
+    }
+
+    const wallMat = new THREE.MeshLambertMaterial({ map: makeTileTex('#b8dfe6', '#6da2ad') });
+    const floorMat = new THREE.MeshLambertMaterial({ map: makeTileTex('#296a78', '#17434d', GRID, GRID) });
+    const ceilMat = new THREE.MeshBasicMaterial({ map: makeTileTex('#7ec0cc', '#4c828c', GRID, GRID) });
+    const waterMat = new THREE.MeshPhongMaterial({ color: 0x2ec4d6, transparent: true, opacity: 0.5, shininess: 95, specular: 0xc2f6ff });
+    const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
+
+    function createSeededRandom(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+    function generateMaze(size, seed) {
+      const rand = createSeededRandom(seed), grid = Array.from({ length: size }, () => Array(size).fill(1)), stack = [[1, 1]]; grid[1][1] = 0;
+      const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+      while (stack.length) {
+        const [cx, cz] = stack[stack.length - 1]; dirs.sort(() => rand() - 0.5); let carved = false;
+        for (const [dx, dz] of dirs) { const nx = cx + dx, nz = cz + dz; if (nx > 0 && nx < size - 1 && nz > 0 && nz < size - 1 && grid[nz][nx] === 1) { grid[cz + dz/2][cx + dx/2] = 0; grid[nz][nx] = 0; stack.push([nx, nz]); carved = true; break; } }
+        if (!carved) stack.pop();
+      }
+      for (let z = 1; z < size - 1; z++) for (let x = 1; x < size - 1; x++) if (grid[z][x] === 1 && rand() < 0.18) grid[z][x] = 0;
+      grid[1][1] = 3; grid[size - 2][size - 2] = 2; return grid;
+    }
+
+    function buildLockers(openCells, rand) {
+      lockers.length = 0;
+      const mat = new THREE.MeshLambertMaterial({ color: 0x3b6e7a });
+      const candidates = openCells.filter(c => Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z) > CELL * 2);
+      const count = Math.min(6, candidates.length);
+      for (let i = 0; i < count; i++) {
+        const c = candidates[Math.floor(rand() * candidates.length)];
+        const locker = new THREE.Group();
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.5, 1.1), mat);
+        box.position.y = 1.25;
+        locker.add(box);
+        locker.position.set(c.wx, 0, c.wz);
+        mazeGroup.add(locker);
+        lockers.push(new THREE.Vector3(c.wx, 0, c.wz));
+      }
+    }
+
+    function buildBathroomMaze(seed = currentMazeSeed) {
+      currentMazeSeed = seed; const rand = createSeededRandom(seed);
+      if (mazeGroup) scene.remove(mazeGroup); mazeGroup = new THREE.Group(); MAP = generateMaze(GRID, seed); const mapW = GRID * CELL;
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), floorMat); floor.rotation.x = -Math.PI / 2; floor.position.set(mapW/2 - CELL/2, 0, mapW/2 - CELL/2);
+      waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), waterMat); waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.set(mapW/2 - CELL/2, 0.34, mapW/2 - CELL/2);
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), ceilMat); ceil.rotation.x = Math.PI / 2; ceil.position.set(mapW/2 - CELL/2, WALL_H, mapW/2 - CELL/2);
+      mazeGroup.add(floor, waterMesh, ceil);
+      const walls = [], open = [];
+      for (let z = 0; z < GRID; z++) for (let x = 0; x < GRID; x++) {
+        const v = MAP[z][x], wx = x * CELL, wz = z * CELL;
+        if (v === 1) walls.push({ wx, wz });
+        else { open.push({ wx, wz }); if (v === 3) spawnPos.set(wx, 1.65, wz); if (v === 2) { exitPos.set(wx, 1.4, wz); const door = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.8, 0.35), new THREE.MeshBasicMaterial({ color: 0x27e078 })); door.position.set(wx, 1.4, wz); mazeGroup.add(door); } }
+      }
+      const mesh = new THREE.InstancedMesh(wallGeo, wallMat, walls.length), dummy = new THREE.Object3D();
+      walls.forEach((p, i) => { dummy.position.set(p.wx, WALL_H/2, p.wz); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); }); mazeGroup.add(mesh);
+      buildLockers(open, rand);
+      const mid = open.filter(c => { const d = Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z); return d > CELL*3 && d < CELL*9; });
+      const ch = mid.length ? mid[Math.floor(rand() * mid.length)] : open[Math.floor(open.length / 2)];
+      mirrorPos.set(ch.wx, 1.9, ch.wz);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.6, 0.25), new THREE.MeshLambertMaterial({ color: 0x20353b })); frame.position.copy(mirrorPos);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.3), new THREE.MeshPhongMaterial({ color: 0x99d9e6, shininess: 140, emissive: 0x0d3642 })); glass.position.set(mirrorPos.x, mirrorPos.y, mirrorPos.z + 0.14);
+      mazeGroup.add(frame, glass); scene.add(mazeGroup);
+    }
+
+    // Level 2: ممرات صناعية طويلة، أنابيب بخار، مصابيح سقفية وأبواب معدنية.
+    function buildIndustrialMaze(seed = currentMazeSeed) {
+      currentMazeSeed = seed;
+      const rand = createSeededRandom(seed ^ 0x2f31a7);
+      if (mazeGroup) scene.remove(mazeGroup);
+      mazeGroup = new THREE.Group();
+      MAP = generateMaze(GRID, seed ^ 0x51a2);
+      const mapW = GRID * CELL;
+      waterMesh = null;
+
+      const concreteFloor = new THREE.MeshStandardMaterial({ color: 0x454b4d, roughness: 0.94 });
+      const concreteWall = new THREE.MeshStandardMaterial({ color: 0x62696a, roughness: 0.9 });
+      const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x292f31, roughness: 1 });
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x8b4f31, metalness: 0.72, roughness: 0.42 });
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x9ca7a8, metalness: 0.82, roughness: 0.32 });
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), concreteFloor);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(mapW / 2 - CELL / 2, 0, mapW / 2 - CELL / 2);
+      const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), ceilingMat);
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.set(mapW / 2 - CELL / 2, WALL_H, mapW / 2 - CELL / 2);
+      mazeGroup.add(floor, ceiling);
+
+      const walls = [], open = [];
+      for (let z = 0; z < GRID; z++) for (let x = 0; x < GRID; x++) {
+        const v = MAP[z][x], wx = x * CELL, wz = z * CELL;
+        if (v === 1) walls.push({ wx, wz });
+        else {
+          open.push({ wx, wz });
+          if (v === 3) spawnPos.set(wx, 1.65, wz);
+          if (v === 2) {
+            exitPos.set(wx, 1.4, wz);
+            const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.35, 3.05, 0.42), steelMat);
+            doorFrame.position.set(wx, 1.52, wz);
+            const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.65, 0.18), new THREE.MeshStandardMaterial({ color: 0x20b66c, emissive: 0x073b20, metalness: 0.55 }));
+            door.position.set(wx, 1.38, wz + 0.23);
+            mazeGroup.add(doorFrame, door);
+          }
+        }
+      }
+      const wallGeo2 = new THREE.BoxGeometry(CELL, WALL_H, CELL);
+      const wallMesh = new THREE.InstancedMesh(wallGeo2, concreteWall, walls.length);
+      const dummy = new THREE.Object3D();
+      walls.forEach((p, i) => { dummy.position.set(p.wx, WALL_H / 2, p.wz); dummy.updateMatrix(); wallMesh.setMatrixAt(i, dummy.matrix); });
+      mazeGroup.add(wallMesh);
+
+      // أنابيب معدنية على الجدران مع وصلات متكررة.
+      for (const c of open) {
+        if (rand() < 0.42) {
+          const horizontal = rand() > 0.5;
+          const pipe = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.105, 0.105, CELL * (0.72 + rand() * 0.2), 10), pipeMat
+          );
+          pipe.rotation.z = horizontal ? Math.PI / 2 : 0;
+          pipe.rotation.x = horizontal ? 0 : Math.PI / 2;
+          pipe.position.set(c.wx, 3.12 + rand() * 0.42, c.wz);
+          mazeGroup.add(pipe);
+          const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.22, 10), steelMat);
+          joint.rotation.copy(pipe.rotation);
+          joint.position.copy(pipe.position);
+          mazeGroup.add(joint);
+        }
+        if (rand() < 0.2) {
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.42), new THREE.MeshBasicMaterial({ color: 0xffd58a }));
+          lamp.position.set(c.wx, WALL_H - 0.12, c.wz);
+          mazeGroup.add(lamp);
+          const glow = new THREE.PointLight(0xffb45e, 0.65, 7, 2);
+          glow.position.set(c.wx, WALL_H - 0.35, c.wz);
+          mazeGroup.add(glow);
+        }
+      }
+      // خزائن قليلة في المستوى الثاني حتى يبقى أسلوب الاختباء متاحاً.
+      buildLockers(open, rand);
+      const mid = open.filter(c => Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z) > CELL * 3 && Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z) < CELL * 9);
+      const marker = mid.length ? mid[Math.floor(rand() * mid.length)] : open[Math.floor(open.length / 2)];
+      mirrorPos.set(marker.wx, 1.9, marker.wz);
+      const warning = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 0.08), new THREE.MeshBasicMaterial({ color: 0xd64b32 }));
+      warning.position.set(exitPos.x, 2.25, exitPos.z - 0.42);
+      mazeGroup.add(warning);
+      scene.add(mazeGroup);
+      scene.background = new THREE.Color(0x171b1c);
+      scene.fog = new THREE.FogExp2(0x171b1c, 0.052);
+    }
+
+    const monster = new THREE.Group(); const skinMat = new THREE.MeshLambertMaterial({ color: 0x16141a });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.5, 7), skinMat); body.position.y = 0.75;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.35, 7), skinMat); neck.position.set(0, 2.55, 0.12); neck.rotation.x = 0.14;
+    const headGroup = new THREE.Group(); headGroup.position.set(0, 3.85, 0.38);
+    const bigHead = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 12), skinMat); bigHead.scale.set(0.95, 1.15, 0.92);
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a });
+    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), eyeMat); eyeL.position.set(-0.24, 0.14, 0.56);
+    const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), eyeMat); eyeR.position.set(0.24, 0.14, 0.56);
+    headGroup.add(bigHead, eyeL, eyeR); monster.add(body, neck, headGroup); monster.visible = false; scene.add(monster);
+
+    // ======= Backrooms Explorer Character + Animated Head + Mic Ring =======
+    function createExplorerMesh(labelText = 'Explorer') {
+      const g = new THREE.Group();
+      const suitMat = new THREE.MeshLambertMaterial({ color: 0xd4b838 });
+      const trimMat = new THREE.MeshLambertMaterial({ color: 0x242621 });
+      const packMat = new THREE.MeshLambertMaterial({ color: 0x3b382a });
+      const visorMat = new THREE.MeshPhongMaterial({ color: 0x0d1418, shininess: 120, specular: 0x88b8c8 });
+      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+
+      const torsoM = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.32), suitMat); torsoM.position.y = 1.14;
+      const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.73, 0.35), trimMat); strapL.position.set(-0.18, 1.14, 0.01);
+      const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.73, 0.35), trimMat); strapR.position.set(0.18, 1.14, 0.01);
+
+      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.54, 0.22), packMat); pack.position.set(0, 1.2, 0.26);
+      const canister = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.44, 8), trimMat); canister.position.set(0.26, 1.2, 0.25);
+
+      const headPivot = new THREE.Group(); headPivot.position.set(0, 1.54, 0);
+      const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.12, 8), trimMat); neckM.position.y = 0.05;
+      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), suitMat); helmet.position.y = 0.26;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.07), visorMat); visor.position.set(0, 0.27, -0.19);
+      const lampM = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.1), lampMat); lampM.position.set(0.23, 0.26, -0.12);
+      headPivot.add(neckM, helmet, visor, lampM);
+
+      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.17), suitMat); lArm.position.set(-0.39, 1.14, 0);
+      const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.17), suitMat); rArm.position.set(0.39, 1.14, 0);
+      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.78, 0.22), trimMat); lLeg.position.set(-0.16, 0.39, 0);
+      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.78, 0.22), trimMat); rLeg.position.set(0.16, 0.39, 0);
+
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const ctx = cv.getContext('2d');
+      ctx.fillStyle = 'rgba(0,0,0,0.68)'; ctx.fillRect(0, 8, 256, 48); ctx.fillStyle = '#7ae5f5'; ctx.font = 'bold 28px Tahoma'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(labelText.slice(0, 14), 128, 32);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); sprite.position.set(0, 2.34, 0); sprite.scale.set(1.6, 0.4, 1);
+
+      const micMat = new THREE.MeshBasicMaterial({ color: 0x37a85d, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+      const micRing = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.23, 24), micMat);
+      micRing.position.set(0, 2.72, 0);
+
+      g.add(torsoM, strapL, strapR, pack, canister, headPivot, lArm, rArm, lLeg, rLeg, sprite, micRing);
+      g.userData = { headPivot, torsoM, lArm, rArm, lLeg, rLeg, sprite, micRing, micMat, walk: 0, idle: Math.random() * 6, headYaw: 0, lastX: 0, lastZ: 0, lastYaw: 0 };
+      return g;
+    }
+
+    // ======= Enhanced White Mimic: long jaw, layered teeth and animated mouth =======
+    function createWhiteTeethMonster() {
+      const g = new THREE.Group();
+
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: 0xdfe5e4, roughness: 0.88, metalness: 0.02
+      });
+      const shadowMat = new THREE.MeshStandardMaterial({
+        color: 0x182126, roughness: 1
+      });
+      const gumMat = new THREE.MeshStandardMaterial({
+        color: 0x641b29, roughness: 0.72
+      });
+      const mouthMat = new THREE.MeshStandardMaterial({
+        color: 0x08090d, roughness: 1
+      });
+      const toothMat = new THREE.MeshStandardMaterial({
+        color: 0xfff6dc, roughness: 0.28, metalness: 0.02
+      });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2525 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xff5555 });
+
+      // Thin, unnaturally tall body and hunched shoulders.
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.29, 1.25, 4, 8), skinMat);
+      torso.position.set(0, 1.12, 0);
+      torso.scale.set(0.82, 1.05, 0.78);
+
+      const chestRidge = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), skinMat);
+      chestRidge.position.set(0, 1.72, 0.02);
+      chestRidge.scale.set(1.2, 0.65, 0.78);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.72, 8), skinMat);
+      neck.position.set(0, 2.05, 0.03);
+      neck.rotation.x = -0.12;
+
+      // Head is slightly tilted forward to make the face visible while chasing.
+      const head = new THREE.Group();
+      head.position.set(0, 2.48, 0.12);
+      head.rotation.x = -0.08;
+
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 12), skinMat);
+      skull.scale.set(0.92, 1.14, 0.9);
+      head.add(skull);
+
+      // Deep eye sockets with small glowing eyes.
+      for (const side of [-1, 1]) {
+        const socket = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), shadowMat);
+        socket.position.set(side * 0.19, 0.13, 0.365);
+        socket.scale.set(1.1, 1.2, 0.45);
+        head.add(socket);
+
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.073, 10, 8), eyeMat);
+        eye.position.set(side * 0.19, 0.13, 0.425);
+        head.add(eye);
+
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), glowMat);
+        glint.position.set(side * 0.19 - 0.018, 0.155, 0.49);
+        head.add(glint);
+      }
+
+      // Long, dark mouth cavity.
+      const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), mouthMat);
+      mouth.position.set(0, -0.18, 0.39);
+      mouth.scale.set(0.34, 0.43, 0.12);
+      head.add(mouth);
+
+      // Gum line sits in front of the cavity.
+      const upperGum = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), gumMat);
+      upperGum.position.set(0, -0.015, 0.485);
+      upperGum.scale.set(0.30, 0.075, 0.045);
+      head.add(upperGum);
+
+      const lowerGum = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), gumMat);
+      lowerGum.position.set(0, -0.385, 0.48);
+      lowerGum.scale.set(0.27, 0.065, 0.045);
+      head.add(lowerGum);
+
+      // Tongue-like shape adds depth without graphic detail.
+      const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ color: 0x9b3544, roughness: 0.8 }));
+      tongue.position.set(0, -0.31, 0.49);
+      tongue.scale.set(0.12, 0.11, 0.035);
+      head.add(tongue);
+
+      // Separate lower jaw pivots open and closed during the chase.
+      const jawPivot = new THREE.Group();
+      jawPivot.position.set(0, -0.31, 0.35);
+      const jaw = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), skinMat);
+      jaw.position.set(0, -0.13, 0.025);
+      jaw.scale.set(0.34, 0.13, 0.15);
+      jawPivot.add(jaw);
+
+      const jawGum = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), gumMat);
+      jawGum.position.set(0, -0.055, 0.135);
+      jawGum.scale.set(0.28, 0.045, 0.035);
+      jawPivot.add(jawGum);
+
+      // Build two curved rows of uneven teeth. The outer pair are longer fangs.
+      const toothCount = 9;
+      for (let i = 0; i < toothCount; i++) {
+        const x = (i - (toothCount - 1) / 2) * 0.064;
+        const edge = Math.abs(i - (toothCount - 1) / 2);
+        const isFang = edge >= 3;
+        const height = isFang ? 0.19 : 0.105 + (i % 2) * 0.018;
+        const radius = isFang ? 0.052 : 0.037;
+
+        const upper = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 5), toothMat);
+        upper.rotation.x = Math.PI;
+        upper.position.set(x, -0.075, 0.535);
+        upper.scale.z = 0.72;
+        head.add(upper);
+
+        const lower = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.92, height * 0.82, 5), toothMat);
+        lower.position.set(x, -0.405, 0.535);
+        lower.scale.z = 0.72;
+        jawPivot.add(lower);
+      }
+      head.add(jawPivot);
+
+      // Small nostrils and cheek ridges make the silhouette less spherical.
+      for (const side of [-1, 1]) {
+        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.035, 7, 6), shadowMat);
+        nostril.position.set(side * 0.075, -0.025, 0.438);
+        nostril.scale.set(1, 0.65, 0.45);
+        head.add(nostril);
+
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), skinMat);
+        cheek.position.set(side * 0.34, -0.17, 0.22);
+        cheek.scale.set(0.65, 1.1, 0.72);
+        head.add(cheek);
+      }
+
+      // Long arms hang below the shoulders.
+      const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.95, 4, 7), skinMat);
+      armL.position.set(-0.43, 1.15, 0.12);
+      armL.rotation.z = -0.17;
+      armL.rotation.x = -0.18;
+
+      const armR = armL.clone();
+      armR.position.x = 0.43;
+      armR.rotation.z = 0.17;
+
+      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 7), skinMat);
+      handL.position.set(-0.48, 0.55, 0.2);
+      const handR = handL.clone();
+      handR.position.x = 0.48;
+
+      g.add(torso, chestRidge, neck, head, armL, armR, handL, handR);
+      g.userData = { head, jaw: jawPivot, arms: [armL, armR], idleOffset: Math.random() * 6 };
+      return g;
+    }
+    const mimicState = { active: true, disguisedAs: null, pos: new THREE.Vector3(CELL * 9, 0, CELL * 9), whiteMesh: createWhiteTeethMonster(), disguiseMesh: null, speed: 2.55 };
+    scene.add(mimicState.whiteMesh);
+
+    function setMimicDisguise(victimName) {
+      mimicState.disguisedAs = victimName || null;
+      if (mimicState.disguiseMesh) { scene.remove(mimicState.disguiseMesh); mimicState.disguiseMesh = null; }
+      if (victimName) {
+        mimicState.whiteMesh.visible = false;
+        mimicState.disguiseMesh = createExplorerMesh(`${victimName} [?]`);
+        mimicState.disguiseMesh.position.copy(mimicState.pos);
+        scene.add(mimicState.disguiseMesh);
+      } else {
+        mimicState.whiteMesh.visible = true;
+        mimicState.whiteMesh.position.copy(mimicState.pos);
+      }
+    }
+
+    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), remoteHidden: new Map(), isHost: true, localStream: null, micOn: false };
+    const mpStatusEl = document.getElementById('mp-status'), chatMessagesEl = document.getElementById('chat-messages'), toastEl = document.getElementById('mp-toast');
+    let playing = false, yaw = -Math.PI / 2, pitch = 0, monsterState = 'hidden', circleAngle = 0, circleTimer = 0, graceTimer = 0, toastTimer = null, inLocker = false;
+    const playerPos = new THREE.Vector3();
+
+    let audioCtx = null, sharedReverbBuffer = null;
+    const voiceMonitors = new Map();
+    const voiceSpatial = new Map();
+    const MAX_VOICE_DIST = 26, REF_VOICE_DIST = 2.2;
+
+    function initAudio() {
+      if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+
+    function createImpulseResponse(ctx, duration = 1.35, decay = 2.6) {
+      const rate = ctx.sampleRate, length = Math.floor(rate * duration), impulse = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      }
+      return impulse;
+    }
+
+    function ensureAudioListenerPose() {
+      if (!audioCtx) return;
+      const listener = audioCtx.listener, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      if (listener.positionX) {
+        listener.positionX.value = playerPos.x; listener.positionY.value = 1.65; listener.positionZ.value = playerPos.z;
+        listener.forwardX.value = fx; listener.forwardY.value = 0; listener.forwardZ.value = fz;
+        listener.upX.value = 0; listener.upY.value = 1; listener.upZ.value = 0;
+      } else if (listener.setPosition) {
+        listener.setPosition(playerPos.x, 1.65, playerPos.z);
+        listener.setOrientation(fx, 0, fz, 0, 1, 0);
+      }
+    }
+
+    function attachVoiceAnalyser(id, stream) {
+      try {
+        initAudio();
+        if (!audioCtx || !stream || !stream.getAudioTracks().length) return;
+        const src = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const prev = voiceMonitors.get(id) || {};
+        voiceMonitors.set(id, { ...prev, analyser, data, micOn: true, speaking: false });
+      } catch (_) {}
+    }
+
+    function setMeshMicIndicator(mesh, micOn, speaking, now = performance.now()) {
+      if (!mesh || !mesh.userData || !mesh.userData.micRing) return;
+      const { micRing, micMat } = mesh.userData;
+      micRing.lookAt(camera.position);
+      if (!micOn) { micMat.opacity = 0; micRing.scale.setScalar(1); return; }
+      if (speaking) {
+        micMat.color.setHex(0x6eff9d); micMat.opacity = 0.95; micRing.scale.setScalar(1 + Math.sin(now * 0.018) * 0.28);
+      } else {
+        micMat.color.setHex(0x37a85d); micMat.opacity = 0.45; micRing.scale.setScalar(1);
+      }
+    }
+
+    function showToast(t) { toastEl.textContent = t; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3600); }
+    function appendChat(sender, text, isSys = false) { const d = document.createElement('div'); if (isSys) { d.className = 'chat-sys'; d.textContent = `• ${text}`; } else { d.innerHTML = `<b style="color:#7ae5f5;">${sender}:</b> <span>${text.replace(/</g, '&lt;')}</span>`; } chatMessagesEl.appendChild(d); chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight; }
+    function getMyName() { return (document.getElementById('mp-name').value || 'Explorer').trim().slice(0, 16); }
+    function removeRemoteMesh(id) { const old = MP.remoteMeshes.get(id); if (old) { scene.remove(old); MP.remoteMeshes.delete(id); } }
+    function getOrCreateRemoteMesh(id, name) { if (MP.remoteMeshes.has(id)) return MP.remoteMeshes.get(id); const m = createExplorerMesh(name || id.slice(0, 8)); scene.add(m); MP.remoteMeshes.set(id, m); return m; }
+    function handlePlayerLeft(id) { const name = MP.remoteNames.get(id) || id; MP.remoteNames.delete(id); MP.remoteHidden.delete(id); voiceMonitors.delete(id); voiceSpatial.delete(id); removeRemoteMesh(id); const msg = `${name} خرج من اللعبة`; showToast(msg); appendChat('', msg, true); }
+
+    function attachAudioStream(stream, peerId = null) {
+      if (!stream || !stream.getAudioTracks().length) return;
+      initAudio();
+      const a = document.createElement('audio'); a.srcObject = stream; a.muted = true; a.autoplay = true; a.playsInline = true; a.style.display = 'none'; document.body.appendChild(a);
+      if (!peerId || !audioCtx) return;
+      attachVoiceAnalyser(peerId, stream);
+      try {
+        if (!sharedReverbBuffer) sharedReverbBuffer = createImpulseResponse(audioCtx, 1.5, 2.8);
+        const source = audioCtx.createMediaStreamSource(stream);
+        const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 4200;
+        const panner = audioCtx.createPanner(); panner.panningModel = 'HRTF'; panner.distanceModel = 'inverse'; panner.refDistance = REF_VOICE_DIST; panner.maxDistance = MAX_VOICE_DIST; panner.rolloffFactor = 1.85;
+        const dryGain = audioCtx.createGain(); dryGain.gain.value = 0.85;
+        const convolver = audioCtx.createConvolver(); convolver.buffer = sharedReverbBuffer;
+        const delay = audioCtx.createDelay(0.6); delay.delayTime.value = 0.16;
+        const feedback = audioCtx.createGain(); feedback.gain.value = 0.34;
+        const wetGain = audioCtx.createGain(); wetGain.gain.value = 0.25;
+        const outGain = audioCtx.createGain(); outGain.gain.value = 1.0;
+
+        source.connect(filter); filter.connect(panner);
+        panner.connect(dryGain); dryGain.connect(outGain);
+        panner.connect(convolver); convolver.connect(wetGain); wetGain.connect(outGain);
+        panner.connect(delay); delay.connect(feedback); feedback.connect(delay); delay.connect(wetGain);
+        outGain.connect(audioCtx.destination);
+        voiceSpatial.set(peerId, { source, filter, panner, dryGain, convolver, delay, feedback, wetGain, outGain });
+      } catch (_) {}
+    }
+
+    function callPeerWithMic(id) { if (!MP.peer || !MP.localStream) return; const call = MP.peer.call(id, MP.localStream); if (call) { call.on('stream', s => attachAudioStream(s, call.peer)); MP.calls.push(call); } }
+
+    function bindConn(conn) {
+      removeRemoteMesh(conn.peer);
+      conn.on('open', () => {
+        MP.conns = MP.conns.filter(c => c.peer !== conn.peer && c.open);
+        if (!MP.conns.includes(conn)) MP.conns.push(conn);
+        mpStatusEl.textContent = `متصل (${MP.conns.length})`;
+        conn.send({ type: 'hello', name: getMyName() });
+        if (MP.isHost && mazeGroup) {
+          conn.send({ type: 'seed1', seed: currentMazeSeed });
+          if (currentLevel === 2) conn.send({ type: 'level2_start', seed: currentMazeSeed });
+          conn.send({
+            type: 'world',
+            mimic: {
+              x: mimicState.pos.x,
+              z: mimicState.pos.z,
+              active: mimicState.active,
+              disguisedAs: mimicState.disguisedAs
+            }
+          });
+        }
+        if (MP.micOn && MP.localStream) {
+          callPeerWithMic(conn.peer);
+          conn.send({ type: 'mic_state', micOn: true, speaking: false });
+        }
+      });
+
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+
+        if (msg.type === 'hello') {
+          MP.remoteNames.set(conn.peer, (msg.name || 'Explorer').slice(0, 16));
+          getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
+          appendChat('', `${MP.remoteNames.get(conn.peer)} انضم إلى الغرفة`, true);
+        }
+        else if (msg.type === 'seed1' && typeof msg.seed === 'number') {
+          if (!MP.isHost) {
+            buildBathroomMaze(msg.seed);
+            if (playing) playerPos.copy(spawnPos);
+          }
+        }
+        else if (msg.type === 'level2_request') {
+          if (MP.isHost && currentLevel === 1 && !levelTransitionPending) beginLevel2();
+        }
+        else if (msg.type === 'level2_start' && typeof msg.seed === 'number') {
+          if (!MP.isHost && currentLevel !== 2) startLevel2(false, msg.seed);
+        }
+        else if (msg.type === 'pos') {
+          if (!Number.isFinite(msg.x) || !Number.isFinite(msg.z)) return;
+          MP.remoteHidden.set(conn.peer, !!msg.hidden);
+          const m = getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
+          const moved = Math.hypot(msg.x - m.userData.lastX, msg.z - m.userData.lastZ) > 0.015;
+          const targetYaw = Number.isFinite(msg.yaw) ? msg.yaw : 0;
+          const yawDiff = Math.atan2(Math.sin(targetYaw - m.userData.lastYaw), Math.cos(targetYaw - m.userData.lastYaw));
+          m.position.set(msg.x, 0, msg.z);
+          m.visible = !msg.hidden;
+          m.rotation.y = targetYaw;
+          if (m.userData.headPivot) {
+            m.userData.headYaw = THREE.MathUtils.lerp(m.userData.headYaw, Math.max(-0.55, Math.min(0.55, yawDiff * 2.2)), 0.25);
+            m.userData.headPivot.rotation.y = m.userData.headYaw;
+            m.userData.headPivot.rotation.x = Math.max(-0.65, Math.min(0.65, msg.pitch || 0)) + (moved ? Math.sin(m.userData.walk * 2) * 0.05 : 0);
+          }
+          if (moved) {
+            m.userData.walk += 0.28;
+            const sw = Math.sin(m.userData.walk) * 0.55;
+            m.userData.lArm.rotation.x = sw; m.userData.rArm.rotation.x = -sw;
+            m.userData.lLeg.rotation.x = -sw; m.userData.rLeg.rotation.x = sw;
+          } else {
+            m.userData.idle += 0.05;
+            const breath = Math.sin(m.userData.idle) * 0.018;
+            if (m.userData.torsoM) m.userData.torsoM.scale.set(1 + breath, 1 - breath * 0.5, 1 + breath);
+            if (m.userData.headPivot) m.userData.headPivot.position.y = 1.54 + breath * 0.7;
+            m.userData.lArm.rotation.x *= 0.85; m.userData.rArm.rotation.x *= 0.85;
+            m.userData.lLeg.rotation.x *= 0.85; m.userData.rLeg.rotation.x *= 0.85;
+          }
+          m.userData.lastX = msg.x; m.userData.lastZ = msg.z; m.userData.lastYaw = targetYaw;
+
+          // PeerJS يستخدم اتصالاً نجمياً: المضيف يعيد إرسال مواقع اللاعبين للغرفة كلها.
+          if (MP.isHost) {
+            MP.conns.forEach(other => {
+              if (other.open && other.peer !== conn.peer) other.send({
+                type: 'pos_relay', id: conn.peer, name: MP.remoteNames.get(conn.peer) || 'Explorer', ...msg
+              });
+            });
+          }
+        }
+        else if (msg.type === 'pos_relay') {
+          if (MP.isHost || !msg.id || !Number.isFinite(msg.x) || !Number.isFinite(msg.z)) return;
+          MP.remoteHidden.set(msg.id, !!msg.hidden);
+          const m = getOrCreateRemoteMesh(msg.id, msg.name || 'Explorer');
+          MP.remoteNames.set(msg.id, msg.name || 'Explorer');
+          m.position.set(msg.x, 0, msg.z); m.visible = !msg.hidden; m.rotation.y = Number.isFinite(msg.yaw) ? msg.yaw : 0;
+          m.userData.lastX = msg.x; m.userData.lastZ = msg.z; m.userData.lastYaw = m.rotation.y;
+        }
+        else if (msg.type === 'world') {
+          if (!MP.isHost && msg.mimic) {
+            mimicState.pos.set(msg.mimic.x, 0, msg.mimic.z);
+            mimicState.active = msg.mimic.active !== false;
+            if (msg.mimic.disguisedAs) {
+              if (mimicState.disguisedAs !== msg.mimic.disguisedAs) setMimicDisguise(msg.mimic.disguisedAs);
+            } else if (mimicState.disguisedAs) {
+              setMimicDisguise(null);
+            }
+            const activeMesh = mimicState.disguiseMesh || mimicState.whiteMesh;
+            activeMesh.position.set(mimicState.pos.x, 0, mimicState.pos.z);
+            activeMesh.visible = mimicState.active || !!mimicState.disguiseMesh;
+            activeMesh.lookAt(playerPos.x, 0, playerPos.z);
+          }
+          if (msg.killed && MP.peer && msg.killed === MP.peer.id && playing) {
+            mimicState.active = false;
+            triggerLose('المتنكر الأبيض أمسك بك واتخذ شكلك!');
+          }
+        }
+        else if (msg.type === 'monster') {
+          monsterState = msg.state;
+          monster.visible = msg.state === 'circling';
+          document.getElementById('alert-box').style.display = msg.state === 'circling' ? 'block' : 'none';
+          if (msg.state === 'circling') { circleTimer = 7.5; graceTimer = 0.9; }
+        }
+        else if (msg.type === 'mimic_kill') {
+          setMimicDisguise(msg.victim || 'Explorer');
+          showToast(`⚠️ المتنكر قتل ${msg.victim || 'لاعباً'} واتخذ شكله!`);
+        }
+        else if (msg.type === 'mic_state') {
+          const cur = voiceMonitors.get(conn.peer) || { micOn: false, speaking: false };
+          voiceMonitors.set(conn.peer, { ...cur, micOn: !!msg.micOn, speaking: !!msg.speaking });
+        }
+        else if (msg.type === 'chat') {
+          appendChat(msg.name || 'لاعب', String(msg.text || '').slice(0, 160));
+          if (MP.isHost) MP.conns.forEach(other => { if (other.open && other.peer !== conn.peer) other.send(msg); });
+        }
+        else if (msg.type === 'bye') handlePlayerLeft(conn.peer);
+      });
+
+      conn.on('close', () => {
+        MP.conns = MP.conns.filter(c => c !== conn);
+        handlePlayerLeft(conn.peer);
+        MP.remoteHidden.delete(conn.peer);
+        mpStatusEl.textContent = MP.conns.length ? `متصل (${MP.conns.length})` : 'غير متصل';
+      });
+      conn.on('error', () => {
+        MP.conns = MP.conns.filter(c => c !== conn);
+        handlePlayerLeft(conn.peer);
+        MP.remoteHidden.delete(conn.peer);
+      });
+    }
+
+    function initPeer(customId) {
+      if (typeof Peer === 'undefined') { mpStatusEl.textContent = 'PeerJS غير محمّل'; return; }
+      if (MP.peer) MP.peer.destroy();
+      MP.peer = customId ? new Peer(customId) : new Peer();
+      MP.peer.on('open', id => { mpStatusEl.textContent = `رمزك: ${id}`; });
+      MP.peer.on('connection', bindConn);
+      MP.peer.on('call', call => { call.on('stream', s => attachAudioStream(s, call.peer)); if (MP.micOn && MP.localStream) call.answer(MP.localStream); else call.answer(); MP.calls.push(call); });
+      MP.peer.on('error', err => { mpStatusEl.textContent = `خطأ: ${err.type || 'P2P'}`; });
+    }
+
+    document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; buildBathroomMaze(currentMazeSeed); initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); showToast('أنت المضيف؛ ستتم مشاركة المتاهة والوحش مع الجميع.'); });
+    document.getElementById('mp-solo').addEventListener('click', () => {
+      MP.isHost = true; MP.conns.forEach(c => { try { c.close(); } catch (_) {} }); MP.conns = []; MP.remoteMeshes.forEach((m, id) => removeRemoteMesh(id)); MP.remoteNames.clear(); voiceSpatial.clear();
+      if (MP.peer) { MP.peer.destroy(); MP.peer = null; }
+      const soloRoom = 'SOLO-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      mpStatusEl.textContent = `غرفة فردية: ${soloRoom}`;
+      try { sessionStorage.setItem('br_mp_mode', 'solo'); sessionStorage.setItem('br_mp_role', 'host'); sessionStorage.setItem('br_mp_room', soloRoom); sessionStorage.setItem('br_mp_friend', ''); sessionStorage.setItem('br_mp_name', getMyName()); } catch (_) {}
+      showToast('أنت الآن في غرفة فردية');
+    });
+    document.getElementById('mp-join').addEventListener('click', () => { const id = document.getElementById('mp-join-id').value.trim(); if (!id) return; MP.isHost = false; if (!MP.peer) initPeer(); const w = () => { if (!MP.peer || !MP.peer.open) return setTimeout(w, 250); bindConn(MP.peer.connect(id, { reliable: true })); }; w(); });
+    document.getElementById('mp-mic').addEventListener('click', async () => {
+      const btn = document.getElementById('mp-mic');
+      if (!MP.micOn) {
+        try {
+          MP.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          MP.micOn = true; attachVoiceAnalyser('local', MP.localStream);
+          btn.textContent = '🎤 مايك: يعمل'; btn.classList.add('active-mic');
+          MP.conns.forEach(c => { if (c.open) { callPeerWithMic(c.peer); c.send({ type: 'mic_state', micOn: true, speaking: false }); } });
+        } catch (_) { showToast('تعذر الوصول إلى المايكروفون'); }
+      } else {
+        MP.localStream?.getTracks().forEach(t => t.stop()); MP.localStream = null; MP.micOn = false; voiceMonitors.delete('local');
+        btn.textContent = '🎤 مايك: مطفأ'; btn.classList.remove('active-mic');
+        MP.conns.forEach(c => { if (c.open) c.send({ type: 'mic_state', micOn: false, speaking: false }); });
+      }
+    });
+    function sendChat() { const inp = document.getElementById('chat-input'); const text = inp.value.trim(); if (!text) return; const name = getMyName(); appendChat(name, text); MP.conns.forEach(c => { if (c.open) c.send({ type: 'chat', name, text }); }); inp.value = ''; }
+    document.getElementById('chat-send').addEventListener('click', sendChat);
+    document.getElementById('chat-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); });
+    window.addEventListener('beforeunload', () => { MP.conns.forEach(c => { try { if (c.open) c.send({ type: 'bye' }); } catch (_) {} }); });
+    setInterval(() => {
+      if (!playing || !MP.conns.length) return;
+      const packet = { type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch, hidden: inLocker };
+      MP.conns.forEach(c => { if (c.open) c.send(packet); });
+
+      // المضيف وحده يرسل حالة الوحش المشتركة؛ لا توجد نسخ مستقلة منه عند الضيوف.
+      if (MP.isHost) {
+        const worldPacket = {
+          type: 'world',
+          mimic: {
+            x: mimicState.pos.x,
+            z: mimicState.pos.z,
+            active: mimicState.active,
+            disguisedAs: mimicState.disguisedAs
+          }
+        };
+        MP.conns.forEach(c => { if (c.open) c.send(worldPacket); });
+      }
+    }, 80);
+
+    function playSplash() { if (!audioCtx) return; const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.12), buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.exp(-i/(len*0.35)); const s = audioCtx.createBufferSource(); s.buffer = buf; const g = audioCtx.createGain(); g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.12); s.connect(g); g.connect(audioCtx.destination); s.start(now); }
+    function playMonsterRoar() { if (!audioCtx) return; const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(42, now+1.5); g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now+1.55); o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+1.6); }
+
+    function isWall(x, z) { const r = 0.5; for (const [px, pz] of [[x-r,z-r],[x+r,z-r],[x-r,z+r],[x+r,z+r]]) { const gx = Math.round(px/CELL), gz = Math.round(pz/CELL); if (gz < 0 || gz >= GRID || gx < 0 || gx >= GRID || MAP[gz][gx] === 1) return true; } return false; }
+    function toggleLocker() { if (!playing) return; const near = lockers.some(l => Math.hypot(playerPos.x - l.x, playerPos.z - l.z) < 2.6); if (!inLocker && !near) { showToast('اقترب من خزانة للاختباء (E)'); return; } inLocker = !inLocker; showToast(inLocker ? 'أنت مختبئ داخل الخزانة — الوحش لا يستطيع دخولها' : 'خرجت من الخزانة'); }
+
+    let splashTimer = 0; const keys = {}; let joyX = 0, joyY = 0;
+    function startLevel(regenSeed = false) {
+      initAudio();
+      levelTransitionPending = false;
+      if (regenSeed && (!MP.conns.length || MP.isHost)) {
+        currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a;
+        MP.conns.forEach(c => { if (c.open) c.send({ type: currentLevel === 2 ? 'level2_start' : 'seed1', seed: currentMazeSeed }); });
+      }
+      if (currentLevel === 2) buildIndustrialMaze(currentMazeSeed); else buildBathroomMaze(currentMazeSeed);
+      scene.background = new THREE.Color(currentLevel === 2 ? 0x171b1c : 0x0b252d);
+      scene.fog = new THREE.FogExp2(currentLevel === 2 ? 0x171b1c : 0x0b252d, currentLevel === 2 ? 0.052 : 0.068);
+      document.getElementById('level-tag').textContent = currentLevel === 2 ? 'LEVEL 2 • PIPE DREAMS • [E] خزانة' : 'LEVEL 1 • BATHROOM MAZE • [E] خزانة';
+      playerPos.copy(spawnPos); yaw = -Math.PI / 2; pitch = 0; inLocker = false;
+      mimicState.pos.set(exitPos.x, 0, exitPos.z); mimicState.active = true; setMimicDisguise(null);
+      monsterState = 'hidden'; monster.visible = false;
+      document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'none'; document.getElementById('start-screen').style.display = 'none'; document.getElementById('end-screen').style.display = 'none';
+      if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) mobileControls.style.display = 'block';
+      playing = true;
+    }
+
+    function startLevel2(isHost = false, seed = null) {
+      if (currentLevel === 2 && playing) return;
+      currentLevel = 2;
+      levelTransitionPending = false;
+      if (typeof seed === 'number') currentMazeSeed = seed;
+      else currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x2a6b4c3d;
+      if (isHost) MP.conns.forEach(c => { if (c.open) c.send({ type: 'level2_start', seed: currentMazeSeed }); });
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('end-screen').style.display = 'none';
+      document.getElementById('end-title').style.color = '#ffbf70';
+      document.getElementById('end-msg').textContent = 'وصلت إلى LEVEL 2 • PIPE DREAMS';
+      showToast('LEVEL 2 — ممرات الأنابيب الصناعية. ابحث عن مخرج EXIT!');
+      startLevel(false);
+    }
+
+    function beginLevel2() {
+      if (currentLevel !== 1 || levelTransitionPending) return;
+      if (!MP.isHost && MP.conns.length) {
+        levelTransitionPending = true;
+        MP.conns.forEach(c => { if (c.open) c.send({ type: 'level2_request' }); });
+        showToast('طلبت الانتقال إلى LEVEL 2 من المضيف...');
+        return;
+      }
+      if (!MP.isHost && !MP.conns.length) MP.isHost = true;
+      levelTransitionPending = true;
+      playing = false;
+      mobileControls.style.display = 'none';
+      document.exitPointerLock?.();
+      showToast('تم اجتياز LEVEL 1 — الانتقال إلى LEVEL 2...');
+      setTimeout(() => startLevel2(true), 900);
+    }
+
+    document.getElementById('start-btn').addEventListener('click', () => startLevel(false));
+    document.getElementById('retry-btn').addEventListener('click', () => startLevel(true));
+    document.getElementById('go0-btn').addEventListener('click', () => { window.location.href = 'index.html'; });
+    window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE') toggleLocker(); });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+    renderer.domElement.addEventListener('click', () => { if (playing && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.(); });
+    window.addEventListener('mousemove', e => { if (!playing || document.pointerLockElement !== renderer.domElement) return; yaw -= e.movementX * 0.0022; pitch = Math.max(-0.85, Math.min(0.85, pitch - e.movementY * 0.0022)); });
+
+    const mobileControls = document.getElementById('mobile-controls'), joyZone = document.getElementById('joystick-zone'), joyKnob = document.getElementById('joystick-knob'), lookZone = document.getElementById('look-zone');
+    let joyId = null, jCenter = { x: 0, y: 0 }, lookId = null, lx = 0, ly = 0;
+    joyZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joyId = t.identifier; const r = joyZone.getBoundingClientRect(); jCenter = { x: r.left+r.width/2, y: r.top+r.height/2 }; }, { passive: false });
+    joyZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) { let dx = t.clientX-jCenter.x, dy = t.clientY-jCenter.y; const d = Math.hypot(dx, dy); if (d > 40) { dx = dx/d*40; dy = dy/d*40; } joyKnob.style.transform = `translate(${dx}px,${dy}px)`; joyX = dx/40; joyY = dy/40; } }, { passive: false });
+    joyZone.addEventListener('touchend', () => { joyId = null; joyX = 0; joyY = 0; joyKnob.style.transform = 'translate(0,0)'; });
+    lookZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; lookId = t.identifier; lx = t.clientX; ly = t.clientY; }, { passive: false });
+    lookZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === lookId) { yaw -= (t.clientX-lx)*0.005; pitch = Math.max(-0.85, Math.min(0.85, pitch-(t.clientY-ly)*0.004)); lx = t.clientX; ly = t.clientY; } }, { passive: false });
+    lookZone.addEventListener('touchend', () => { lookId = null; });
+    document.getElementById('locker-btn').addEventListener('touchstart', e => { e.preventDefault(); toggleLocker(); }, { passive: false });
+
+    function triggerLose(msg = 'تحركت أثناء دورانه حولك...') { playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'flex'; playMonsterRoar(); setTimeout(() => { document.getElementById('jumpscare').style.display = 'none'; document.getElementById('end-title').textContent = 'أحس بك الوحش!'; document.getElementById('end-title').style.color = '#ff4d4d'; document.getElementById('end-msg').textContent = msg; document.getElementById('end-screen').style.display = 'flex'; }, 1100); }
+    function triggerWin() { if (currentLevel === 1) { beginLevel2(); return; } playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('end-title').textContent = 'نجوت من Backrooms!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'أحسنت! أكملت LEVEL 2 — PIPE DREAMS.'; document.getElementById('retry-btn').textContent = 'إعادة Level 2'; document.getElementById('end-screen').style.display = 'flex'; }
+
+    function updateMimic(dt, now) {
+      if (!playing || !mimicState.active) return;
+
+      // الضيوف لا يحسبون حركة الوحش؛ يستقبلون موقعه من المضيف.
+      if (!MP.isHost) {
+        const remoteMesh = mimicState.disguiseMesh || mimicState.whiteMesh;
+        remoteMesh.position.set(mimicState.pos.x, 0, mimicState.pos.z);
+        remoteMesh.lookAt(playerPos.x, 0, playerPos.z);
+        return;
+      }
+
+      // بناء قائمة كل اللاعبين الأحياء وغير المختبئين.
+      const targets = [];
+      if (!inLocker && playing) {
+        targets.push({ id: MP.peer?.id || 'HOST', name: getMyName(), x: playerPos.x, z: playerPos.z, local: true });
+      }
+      MP.remoteMeshes.forEach((mesh, id) => {
+        if (MP.remoteHidden.get(id)) return;
+        targets.push({ id, name: MP.remoteNames.get(id) || 'Explorer', x: mesh.position.x, z: mesh.position.z, local: false });
+      });
+      if (!targets.length) return;
+
+      // اختيار أقرب لاعب، مع إعادة اختيار الهدف باستمرار.
+      let target = null;
+      let nearestDistance = Infinity;
+      for (const p of targets) {
+        const d = Math.hypot(p.x - mimicState.pos.x, p.z - mimicState.pos.z);
+        if (d < nearestDistance) { nearestDistance = d; target = p; }
+      }
+      if (!target) return;
+
+      const dx = target.x - mimicState.pos.x;
+      const dz = target.z - mimicState.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.3) {
+        const nx = dx / dist, nz = dz / dist;
+        const stepX = mimicState.pos.x + nx * mimicState.speed * dt;
+        const stepZ = mimicState.pos.z + nz * mimicState.speed * dt;
+        const hitsLocker = lockers.some(l => Math.hypot(stepX - l.x, stepZ - l.z) < 1.15);
+        if (!hitsLocker && !isWall(stepX, mimicState.pos.z)) mimicState.pos.x = stepX;
+        if (!hitsLocker && !isWall(mimicState.pos.x, stepZ)) mimicState.pos.z = stepZ;
+      }
+
+      const activeMesh = mimicState.disguiseMesh || mimicState.whiteMesh;
+      activeMesh.position.set(mimicState.pos.x, 0, mimicState.pos.z);
+      activeMesh.lookAt(target.x, 0, target.z);
+      if (!mimicState.disguiseMesh) {
+        const creature = mimicState.whiteMesh.userData;
+        creature.head.rotation.x = -0.08 + Math.sin(now * 0.004) * 0.10;
+        creature.jaw.rotation.x = 0.08 + (0.5 + 0.5 * Math.sin(now * 0.009)) * 0.42;
+        creature.arms[0].rotation.z = -0.17 + Math.sin(now * 0.006) * 0.09;
+        creature.arms[1].rotation.z = 0.17 - Math.sin(now * 0.006) * 0.09;
+      }
+
+      // عند الإمساك بلاعب، يعلن المضيف النتيجة لكل الغرفة.
+      if (dist < 1.25) {
+        const victimName = target.name;
+        mimicState.active = false;
+        setMimicDisguise(victimName);
+        const result = {
+          type: 'world',
+          mimic: { x: mimicState.pos.x, z: mimicState.pos.z, active: false, disguisedAs: victimName },
+          killed: target.local ? null : target.id
+        };
+        MP.conns.forEach(c => { if (c.open) c.send(result); });
+        if (target.local) triggerLose('قتلك المتنكر الأبيض واتخذ شكلك!');
+        else showToast(`⚠️ المتنكر أمسك باللاعب ${victimName}!`);
+      }
+    }
+
+    let lastMicBroadcast = 0;
+    function updateVoiceIndicators(now) {
+      MP.remoteMeshes.forEach((mesh, id) => {
+        const mon = voiceMonitors.get(id);
+        let speaking = !!(mon && mon.speaking);
+        if (mon && mon.analyser && mon.data) {
+          mon.analyser.getByteFrequencyData(mon.data);
+          let sum = 0; for (let i = 0; i < mon.data.length; i++) sum += mon.data[i];
+          speaking = (sum / mon.data.length) > 14; mon.speaking = speaking;
+        }
+        setMeshMicIndicator(mesh, !!(mon && mon.micOn), speaking, now);
+      });
+      if (MP.micOn && now - lastMicBroadcast > 140) {
+        lastMicBroadcast = now;
+        const localMon = voiceMonitors.get('local');
+        let speaking = false;
+        if (localMon && localMon.analyser && localMon.data) {
+          localMon.analyser.getByteFrequencyData(localMon.data);
+          let sum = 0; for (let i = 0; i < localMon.data.length; i++) sum += localMon.data[i];
+          speaking = (sum / localMon.data.length) > 16;
+        }
+        MP.conns.forEach(c => { if (c.open) c.send({ type: 'mic_state', micOn: true, speaking }); });
+      }
+    }
+
+    function updateProximityVoice(now) {
+      if (!audioCtx || audioCtx.state === 'suspended') return;
+      ensureAudioListenerPose();
+      voiceSpatial.forEach((node, peerId) => {
+        const mesh = MP.remoteMeshes.get(peerId);
+        if (!mesh) { node.outGain.gain.setTargetAtTime(0, now / 1000, 0.08); return; }
+        const px = mesh.position.x, pz = mesh.position.z, dist = Math.hypot(px - playerPos.x, pz - playerPos.z);
+        if (node.panner.positionX) { node.panner.positionX.value = px; node.panner.positionY.value = 1.5; node.panner.positionZ.value = pz; }
+        else if (node.panner.setPosition) node.panner.setPosition(px, 1.5, pz);
+        const t = Math.max(0, Math.min(1, 1 - (dist - REF_VOICE_DIST) / (MAX_VOICE_DIST - REF_VOICE_DIST)));
+        const smoothAtten = t * t;
+        node.filter.frequency.setTargetAtTime(520 + smoothAtten * 4200, now / 1000, 0.08);
+        node.dryGain.gain.setTargetAtTime(0.95 * smoothAtten, now / 1000, 0.08);
+        node.wetGain.gain.setTargetAtTime((0.14 + (1 - smoothAtten) * 0.55) * Math.max(0.05, t), now / 1000, 0.1);
+        node.feedback.gain.setTargetAtTime(0.22 + (1 - smoothAtten) * 0.22, now / 1000, 0.12);
+        node.outGain.gain.setTargetAtTime(dist > MAX_VOICE_DIST ? 0 : 1, now / 1000, 0.1);
+      });
+    }
+
+    let last = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate); const dt = Math.min((now - last)/1000 || 0.016, 0.05); last = now;
+      if (waterMesh) waterMesh.position.y = 0.34 + Math.sin(now * 0.0022) * 0.025;
+      if (playing) {
+        let forward = 0, right = 0;
+        if (!inLocker) {
+          if (keys['KeyW'] || keys['KeyZ'] || keys['ArrowUp']) forward += 1; if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) right += 1; if (keys['KeyA'] || keys['KeyQ'] || keys['ArrowLeft']) right -= 1;
+          forward -= joyY; right += joyX;
+        }
+        const moving = Math.hypot(forward, right) > 0.08;
+        if (monsterState === 'circling' && graceTimer <= 0 && moving) { triggerLose(); return; }
+        if (moving) { const len = Math.max(1, Math.hypot(forward, right)); forward /= len; right /= len; const dx = (-Math.sin(yaw)*forward + Math.cos(yaw)*right)*3.3*dt, dz = (-Math.cos(yaw)*forward - Math.sin(yaw)*right)*3.3*dt; if (!isWall(playerPos.x+dx, playerPos.z)) playerPos.x += dx; if (!isWall(playerPos.x, playerPos.z+dz)) playerPos.z += dz; splashTimer -= dt; if (splashTimer <= 0) { playSplash(); splashTimer = 0.45; } }
+        camera.position.set(playerPos.x, 1.65 + (moving ? Math.sin(now*0.008)*0.04 : 0), playerPos.z); camera.rotation.set(pitch, yaw, 0);
+        if (monsterState === 'hidden' && !inLocker && Math.hypot(playerPos.x - mirrorPos.x, playerPos.z - mirrorPos.z) < 5.2) { monsterState = 'circling'; monster.visible = true; circleTimer = 7.5; graceTimer = 0.9; playMonsterRoar(); document.getElementById('alert-box').style.display = 'block'; MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', state: 'circling' }); }); }
+        if (monsterState === 'circling') { graceTimer -= dt; circleTimer -= dt; circleAngle += dt * 1.45; monster.position.set(playerPos.x + Math.cos(circleAngle)*3.4, 0.25, playerPos.z + Math.sin(circleAngle)*3.4); monster.lookAt(playerPos.x, 0.25, playerPos.z); if (circleTimer <= 0) { monsterState = 'gone'; monster.visible = false; document.getElementById('alert-box').style.display = 'none'; MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', state: 'gone' }); }); } }
+        updateMimic(dt, now);
+        if (!inLocker && Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 2.0) triggerWin();
+      }
+      updateVoiceIndicators(now);
+      updateProximityVoice(now);
+      renderer.render(scene, camera);
+    }
+
+    if (currentLevel === 2) buildIndustrialMaze(currentMazeSeed); else buildBathroomMaze(currentMazeSeed);
+    if (currentLevel === 2) { document.getElementById('start-screen').querySelector('h1').textContent = 'LEVEL 2 - PIPE DREAMS'; document.getElementById('start-screen').querySelector('p').innerHTML = 'استكشف الممرات الصناعية المظلمة، وتجنب المتنكر الأبيض، وابحث عن باب <b>EXIT</b>. اضغط <b>E</b> للاختباء في الخزائن.'; document.getElementById('level-tag').textContent = 'LEVEL 2 • PIPE DREAMS • [E] خزانة'; document.getElementById('start-btn').textContent = 'ابدأ Level 2'; }
+    try {
+      const mode = sessionStorage.getItem('br_mp_mode'), role = sessionStorage.getItem('br_mp_role'), room = sessionStorage.getItem('br_mp_room'), firstFriend = sessionStorage.getItem('br_mp_friend'), savedName = sessionStorage.getItem('br_mp_name');
+      if (savedName) document.getElementById('mp-name').value = savedName;
+      if (mode === 'solo') { MP.isHost = true; mpStatusEl.textContent = `غرفة فردية: ${room || 'SOLO'}`; }
+      else if (role === 'host' && room) { MP.isHost = true; initPeer(room); if (firstFriend) { const wHost = () => { if (!MP.peer || !MP.peer.open) return setTimeout(wHost, 300); bindConn(MP.peer.connect(firstFriend, { reliable: true })); }; wHost(); } }
+      else if (firstFriend || room) { const targetPeer = firstFriend || room; MP.isHost = false; document.getElementById('mp-join-id').value = targetPeer; initPeer(); const wGuest = () => { if (!MP.peer || !MP.peer.open) return setTimeout(wGuest, 300); bindConn(MP.peer.connect(targetPeer, { reliable: true })); }; wGuest(); }
+    } catch (_) {}
+    requestAnimationFrame(animate);
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  </script>
+</body>
+</html>

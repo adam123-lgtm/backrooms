@@ -111,6 +111,8 @@
   <script>
     const GRID = 13, CELL = 4.5, WALL_H = 4.0;
     let MAP = [], mazeGroup = null, waterMesh = null;
+    const INITIAL_LEVEL = 1; // يغيّر إلى 2 في ملف Level 2 المستقل
+    let currentLevel = INITIAL_LEVEL, levelTransitionPending = false;
     const spawnPos = new THREE.Vector3(CELL, 1.65, CELL), exitPos = new THREE.Vector3(0, 1.4, 0), mirrorPos = new THREE.Vector3(0, 2.0, 0);
     let currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a;
     const lockers = [];
@@ -188,6 +190,90 @@
       const frame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.6, 0.25), new THREE.MeshLambertMaterial({ color: 0x20353b })); frame.position.copy(mirrorPos);
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.3), new THREE.MeshPhongMaterial({ color: 0x99d9e6, shininess: 140, emissive: 0x0d3642 })); glass.position.set(mirrorPos.x, mirrorPos.y, mirrorPos.z + 0.14);
       mazeGroup.add(frame, glass); scene.add(mazeGroup);
+    }
+
+    // Level 2: ممرات صناعية طويلة، أنابيب بخار، مصابيح سقفية وأبواب معدنية.
+    function buildIndustrialMaze(seed = currentMazeSeed) {
+      currentMazeSeed = seed;
+      const rand = createSeededRandom(seed ^ 0x2f31a7);
+      if (mazeGroup) scene.remove(mazeGroup);
+      mazeGroup = new THREE.Group();
+      MAP = generateMaze(GRID, seed ^ 0x51a2);
+      const mapW = GRID * CELL;
+      waterMesh = null;
+
+      const concreteFloor = new THREE.MeshStandardMaterial({ color: 0x454b4d, roughness: 0.94 });
+      const concreteWall = new THREE.MeshStandardMaterial({ color: 0x62696a, roughness: 0.9 });
+      const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x292f31, roughness: 1 });
+      const pipeMat = new THREE.MeshStandardMaterial({ color: 0x8b4f31, metalness: 0.72, roughness: 0.42 });
+      const steelMat = new THREE.MeshStandardMaterial({ color: 0x9ca7a8, metalness: 0.82, roughness: 0.32 });
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), concreteFloor);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(mapW / 2 - CELL / 2, 0, mapW / 2 - CELL / 2);
+      const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), ceilingMat);
+      ceiling.rotation.x = Math.PI / 2;
+      ceiling.position.set(mapW / 2 - CELL / 2, WALL_H, mapW / 2 - CELL / 2);
+      mazeGroup.add(floor, ceiling);
+
+      const walls = [], open = [];
+      for (let z = 0; z < GRID; z++) for (let x = 0; x < GRID; x++) {
+        const v = MAP[z][x], wx = x * CELL, wz = z * CELL;
+        if (v === 1) walls.push({ wx, wz });
+        else {
+          open.push({ wx, wz });
+          if (v === 3) spawnPos.set(wx, 1.65, wz);
+          if (v === 2) {
+            exitPos.set(wx, 1.4, wz);
+            const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.35, 3.05, 0.42), steelMat);
+            doorFrame.position.set(wx, 1.52, wz);
+            const door = new THREE.Mesh(new THREE.BoxGeometry(1.8, 2.65, 0.18), new THREE.MeshStandardMaterial({ color: 0x20b66c, emissive: 0x073b20, metalness: 0.55 }));
+            door.position.set(wx, 1.38, wz + 0.23);
+            mazeGroup.add(doorFrame, door);
+          }
+        }
+      }
+      const wallGeo2 = new THREE.BoxGeometry(CELL, WALL_H, CELL);
+      const wallMesh = new THREE.InstancedMesh(wallGeo2, concreteWall, walls.length);
+      const dummy = new THREE.Object3D();
+      walls.forEach((p, i) => { dummy.position.set(p.wx, WALL_H / 2, p.wz); dummy.updateMatrix(); wallMesh.setMatrixAt(i, dummy.matrix); });
+      mazeGroup.add(wallMesh);
+
+      // أنابيب معدنية على الجدران مع وصلات متكررة.
+      for (const c of open) {
+        if (rand() < 0.42) {
+          const horizontal = rand() > 0.5;
+          const pipe = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.105, 0.105, CELL * (0.72 + rand() * 0.2), 10), pipeMat
+          );
+          pipe.rotation.z = horizontal ? Math.PI / 2 : 0;
+          pipe.rotation.x = horizontal ? 0 : Math.PI / 2;
+          pipe.position.set(c.wx, 3.12 + rand() * 0.42, c.wz);
+          mazeGroup.add(pipe);
+          const joint = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.22, 10), steelMat);
+          joint.rotation.copy(pipe.rotation);
+          joint.position.copy(pipe.position);
+          mazeGroup.add(joint);
+        }
+        if (rand() < 0.2) {
+          const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.42), new THREE.MeshBasicMaterial({ color: 0xffd58a }));
+          lamp.position.set(c.wx, WALL_H - 0.12, c.wz);
+          mazeGroup.add(lamp);
+          const glow = new THREE.PointLight(0xffb45e, 0.65, 7, 2);
+          glow.position.set(c.wx, WALL_H - 0.35, c.wz);
+          mazeGroup.add(glow);
+        }
+      }
+      // خزائن قليلة في المستوى الثاني حتى يبقى أسلوب الاختباء متاحاً.
+      buildLockers(open, rand);
+      const mid = open.filter(c => Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z) > CELL * 3 && Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z) < CELL * 9);
+      const marker = mid.length ? mid[Math.floor(rand() * mid.length)] : open[Math.floor(open.length / 2)];
+      mirrorPos.set(marker.wx, 1.9, marker.wz);
+      const warning = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 0.08), new THREE.MeshBasicMaterial({ color: 0xd64b32 }));
+      warning.position.set(exitPos.x, 2.25, exitPos.z - 0.42);
+      mazeGroup.add(warning);
+      scene.add(mazeGroup);
+      scene.background = new THREE.Color(0x171b1c);
+      scene.fog = new THREE.FogExp2(0x171b1c, 0.052);
     }
 
     const monster = new THREE.Group(); const skinMat = new THREE.MeshLambertMaterial({ color: 0x16141a });
@@ -408,7 +494,7 @@
       }
     }
 
-    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), remoteHidden: new Map(), isHost: false, localStream: null, micOn: false };
+    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), remoteHidden: new Map(), isHost: true, localStream: null, micOn: false };
     const mpStatusEl = document.getElementById('mp-status'), chatMessagesEl = document.getElementById('chat-messages'), toastEl = document.getElementById('mp-toast');
     let playing = false, yaw = -Math.PI / 2, pitch = 0, monsterState = 'hidden', circleAngle = 0, circleTimer = 0, graceTimer = 0, toastTimer = null, inLocker = false;
     const playerPos = new THREE.Vector3();
@@ -516,6 +602,7 @@
         conn.send({ type: 'hello', name: getMyName() });
         if (MP.isHost && mazeGroup) {
           conn.send({ type: 'seed1', seed: currentMazeSeed });
+          if (currentLevel === 2) conn.send({ type: 'level2_start', seed: currentMazeSeed });
           conn.send({
             type: 'world',
             mimic: {
@@ -545,6 +632,12 @@
             buildBathroomMaze(msg.seed);
             if (playing) playerPos.copy(spawnPos);
           }
+        }
+        else if (msg.type === 'level2_request') {
+          if (MP.isHost && currentLevel === 1 && !levelTransitionPending) beginLevel2();
+        }
+        else if (msg.type === 'level2_start' && typeof msg.seed === 'number') {
+          if (!MP.isHost && currentLevel !== 2) startLevel2(false, msg.seed);
         }
         else if (msg.type === 'pos') {
           if (!Number.isFinite(msg.x) || !Number.isFinite(msg.z)) return;
@@ -714,14 +807,53 @@
     let splashTimer = 0; const keys = {}; let joyX = 0, joyY = 0;
     function startLevel(regenSeed = false) {
       initAudio();
-      if (regenSeed && (!MP.conns.length || MP.isHost)) { currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; MP.conns.forEach(c => { if (c.open) c.send({ type: 'seed1', seed: currentMazeSeed }); }); }
-      buildBathroomMaze(currentMazeSeed);
+      levelTransitionPending = false;
+      if (regenSeed && (!MP.conns.length || MP.isHost)) {
+        currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a;
+        MP.conns.forEach(c => { if (c.open) c.send({ type: currentLevel === 2 ? 'level2_start' : 'seed1', seed: currentMazeSeed }); });
+      }
+      if (currentLevel === 2) buildIndustrialMaze(currentMazeSeed); else buildBathroomMaze(currentMazeSeed);
+      scene.background = new THREE.Color(currentLevel === 2 ? 0x171b1c : 0x0b252d);
+      scene.fog = new THREE.FogExp2(currentLevel === 2 ? 0x171b1c : 0x0b252d, currentLevel === 2 ? 0.052 : 0.068);
+      document.getElementById('level-tag').textContent = currentLevel === 2 ? 'LEVEL 2 • PIPE DREAMS • [E] خزانة' : 'LEVEL 1 • BATHROOM MAZE • [E] خزانة';
       playerPos.copy(spawnPos); yaw = -Math.PI / 2; pitch = 0; inLocker = false;
       mimicState.pos.set(exitPos.x, 0, exitPos.z); mimicState.active = true; setMimicDisguise(null);
       monsterState = 'hidden'; monster.visible = false;
       document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'none'; document.getElementById('start-screen').style.display = 'none'; document.getElementById('end-screen').style.display = 'none';
       if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) mobileControls.style.display = 'block';
       playing = true;
+    }
+
+    function startLevel2(isHost = false, seed = null) {
+      if (currentLevel === 2 && playing) return;
+      currentLevel = 2;
+      levelTransitionPending = false;
+      if (typeof seed === 'number') currentMazeSeed = seed;
+      else currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x2a6b4c3d;
+      if (isHost) MP.conns.forEach(c => { if (c.open) c.send({ type: 'level2_start', seed: currentMazeSeed }); });
+      document.getElementById('start-screen').style.display = 'none';
+      document.getElementById('end-screen').style.display = 'none';
+      document.getElementById('end-title').style.color = '#ffbf70';
+      document.getElementById('end-msg').textContent = 'وصلت إلى LEVEL 2 • PIPE DREAMS';
+      showToast('LEVEL 2 — ممرات الأنابيب الصناعية. ابحث عن مخرج EXIT!');
+      startLevel(false);
+    }
+
+    function beginLevel2() {
+      if (currentLevel !== 1 || levelTransitionPending) return;
+      if (!MP.isHost && MP.conns.length) {
+        levelTransitionPending = true;
+        MP.conns.forEach(c => { if (c.open) c.send({ type: 'level2_request' }); });
+        showToast('طلبت الانتقال إلى LEVEL 2 من المضيف...');
+        return;
+      }
+      if (!MP.isHost && !MP.conns.length) MP.isHost = true;
+      levelTransitionPending = true;
+      playing = false;
+      mobileControls.style.display = 'none';
+      document.exitPointerLock?.();
+      showToast('تم اجتياز LEVEL 1 — الانتقال إلى LEVEL 2...');
+      setTimeout(() => startLevel2(true), 900);
     }
 
     document.getElementById('start-btn').addEventListener('click', () => startLevel(false));
@@ -743,7 +875,7 @@
     document.getElementById('locker-btn').addEventListener('touchstart', e => { e.preventDefault(); toggleLocker(); }, { passive: false });
 
     function triggerLose(msg = 'تحركت أثناء دورانه حولك...') { playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'flex'; playMonsterRoar(); setTimeout(() => { document.getElementById('jumpscare').style.display = 'none'; document.getElementById('end-title').textContent = 'أحس بك الوحش!'; document.getElementById('end-title').style.color = '#ff4d4d'; document.getElementById('end-msg').textContent = msg; document.getElementById('end-screen').style.display = 'flex'; }, 1100); }
-    function triggerWin() { playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('end-title').textContent = 'نجوت من متاهة الحمّام!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'أحسنت! خرجت من Level 1 بنجاح.'; document.getElementById('end-screen').style.display = 'flex'; }
+    function triggerWin() { if (currentLevel === 1) { beginLevel2(); return; } playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('end-title').textContent = 'نجوت من Backrooms!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'أحسنت! أكملت LEVEL 2 — PIPE DREAMS.'; document.getElementById('retry-btn').textContent = 'إعادة Level 2'; document.getElementById('end-screen').style.display = 'flex'; }
 
     function updateMimic(dt, now) {
       if (!playing || !mimicState.active) return;
@@ -884,7 +1016,8 @@
       renderer.render(scene, camera);
     }
 
-    buildBathroomMaze(currentMazeSeed);
+    if (currentLevel === 2) buildIndustrialMaze(currentMazeSeed); else buildBathroomMaze(currentMazeSeed);
+    if (currentLevel === 2) { document.getElementById('start-screen').querySelector('h1').textContent = 'LEVEL 2 - PIPE DREAMS'; document.getElementById('start-screen').querySelector('p').innerHTML = 'استكشف الممرات الصناعية المظلمة، وتجنب المتنكر الأبيض، وابحث عن باب <b>EXIT</b>. اضغط <b>E</b> للاختباء في الخزائن.'; document.getElementById('level-tag').textContent = 'LEVEL 2 • PIPE DREAMS • [E] خزانة'; document.getElementById('start-btn').textContent = 'ابدأ Level 2'; }
     try {
       const mode = sessionStorage.getItem('br_mp_mode'), role = sessionStorage.getItem('br_mp_role'), room = sessionStorage.getItem('br_mp_room'), firstFriend = sessionStorage.getItem('br_mp_friend'), savedName = sessionStorage.getItem('br_mp_name');
       if (savedName) document.getElementById('mp-name').value = savedName;
