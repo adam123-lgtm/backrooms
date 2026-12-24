@@ -49,6 +49,7 @@
     #joystick-zone { position: absolute; bottom: 26px; left: 26px; width: 120px; height: 120px; border-radius: 50%; background: rgba(122, 229, 245, 0.16); border: 2px solid rgba(122, 229, 245, 0.5); pointer-events: auto; display: flex; align-items: center; justify-content: center; }
     #joystick-knob { width: 48px; height: 48px; border-radius: 50%; background: rgba(122, 229, 245, 0.85); }
     #look-zone { position: absolute; top: 0; right: 0; width: 55%; height: 100%; pointer-events: auto; }
+    #locker-btn { position: absolute; bottom: 34px; right: 24px; width: 82px; height: 82px; border-radius: 50%; background: rgba(122, 229, 245, 0.25); border: 2px solid #7ae5f5; color: #e8fbff; font-weight: bold; pointer-events: auto; }
   </style>
 </head>
 <body>
@@ -56,6 +57,7 @@
   <div id="mp-bar">
     <input id="mp-name" type="text" placeholder="اسمك" value="Explorer" style="width:82px;" />
     <button id="mp-host" type="button">إنشاء غرفة</button>
+    <button id="mp-solo" type="button">غرفة فردية</button>
     <input id="mp-join-id" type="text" placeholder="رمز الغرفة" />
     <button id="mp-join" type="button">دخول</button>
     <button id="mp-mic" type="button">🎤 مايك: مطفأ</button>
@@ -74,13 +76,13 @@
 
   <div id="vhs-overlay"></div>
   <div id="crosshair"></div>
-  <div id="hud"><div id="rec"><span class="dot"></span> REC</div><div id="level-tag">LEVEL 1 • BATHROOM MAZE</div></div>
+  <div id="hud"><div id="rec"><span class="dot"></span> REC</div><div id="level-tag">LEVEL 1 • BATHROOM MAZE • [E] خزانة</div></div>
   <div id="alert-box">⚠️ لا تتحرك! الوحش يدور حولك!</div>
 
   <div id="start-screen" class="overlay">
     <div class="card">
       <h1>LEVEL 1 - متاهة الحمّام</h1>
-      <p>ابحث عن باب <b>EXIT</b>، وإذا خرج الوحش ذو العنق الطويل من المرآة، <b>توقف تماماً ولا تتحرك</b> حتى يرحل!</p>
+      <p>ابحث عن باب <b>EXIT</b>، واحذر من <b>المتنكر الأبيض</b> الذي يأخذ شكل من يقتله. اضغط <b>E</b> للاختباء في الخزائن (لا يستطيع دخولها).</p>
       <button id="start-btn" class="btn">ابدأ المتاهة</button>
     </div>
   </div>
@@ -95,15 +97,20 @@
   </div>
 
   <div id="jumpscare"><div class="big-head"><div class="big-eye l"></div><div class="big-eye r"></div><div class="big-mouth"></div></div></div>
-  <div id="mobile-controls"><div id="look-zone"></div><div id="joystick-zone"><div id="joystick-knob"></div></div></div>
+  <div id="mobile-controls">
+    <div id="look-zone"></div>
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
+    <button id="locker-btn" type="button">خزانة</button>
+  </div>
 
-  <script src="[https://unpkg.com/three@0.160.0/build/three.min.js](https://unpkg.com/three@0.160.0/build/three.min.js)"></script>
-  <script src="[https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js](https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js)"></script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <script>
     const GRID = 13, CELL = 4.5, WALL_H = 4.0;
     let MAP = [], mazeGroup = null, waterMesh = null;
     const spawnPos = new THREE.Vector3(CELL, 1.65, CELL), exitPos = new THREE.Vector3(0, 1.4, 0), mirrorPos = new THREE.Vector3(0, 2.0, 0);
     let currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a;
+    const lockers = [];
 
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b252d); scene.fog = new THREE.FogExp2(0x0b252d, 0.068);
     const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 55); camera.rotation.order = 'YXZ'; scene.add(camera);
@@ -139,6 +146,23 @@
       grid[1][1] = 3; grid[size - 2][size - 2] = 2; return grid;
     }
 
+    function buildLockers(openCells, rand) {
+      lockers.length = 0;
+      const mat = new THREE.MeshLambertMaterial({ color: 0x3b6e7a });
+      const candidates = openCells.filter(c => Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z) > CELL * 2);
+      const count = Math.min(6, candidates.length);
+      for (let i = 0; i < count; i++) {
+        const c = candidates[Math.floor(rand() * candidates.length)];
+        const locker = new THREE.Group();
+        const box = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.5, 1.1), mat);
+        box.position.y = 1.25;
+        locker.add(box);
+        locker.position.set(c.wx, 0, c.wz);
+        mazeGroup.add(locker);
+        lockers.push(new THREE.Vector3(c.wx, 0, c.wz));
+      }
+    }
+
     function buildBathroomMaze(seed = currentMazeSeed) {
       currentMazeSeed = seed; const rand = createSeededRandom(seed);
       if (mazeGroup) scene.remove(mazeGroup); mazeGroup = new THREE.Group(); MAP = generateMaze(GRID, seed); const mapW = GRID * CELL;
@@ -154,6 +178,7 @@
       }
       const mesh = new THREE.InstancedMesh(wallGeo, wallMat, walls.length), dummy = new THREE.Object3D();
       walls.forEach((p, i) => { dummy.position.set(p.wx, WALL_H/2, p.wz); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); }); mazeGroup.add(mesh);
+      buildLockers(open, rand);
       const mid = open.filter(c => { const d = Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z); return d > CELL*3 && d < CELL*9; });
       const ch = mid.length ? mid[Math.floor(rand() * mid.length)] : open[Math.floor(open.length / 2)];
       mirrorPos.set(ch.wx, 1.9, ch.wz);
@@ -172,7 +197,7 @@
     const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), eyeMat); eyeR.position.set(0.24, 0.14, 0.56);
     headGroup.add(bigHead, eyeL, eyeR); monster.add(body, neck, headGroup); monster.visible = false; scene.add(monster);
 
-    // ======= Backrooms Explorer Character + Animated Head =======
+    // ======= Backrooms Explorer Character + Animated Head + Mic Ring =======
     function createExplorerMesh(labelText = 'Explorer') {
       const g = new THREE.Group();
       const suitMat = new THREE.MeshLambertMaterial({ color: 0xd4b838 });
@@ -204,24 +229,164 @@
       ctx.fillStyle = 'rgba(0,0,0,0.68)'; ctx.fillRect(0, 8, 256, 48); ctx.fillStyle = '#7ae5f5'; ctx.font = 'bold 28px Tahoma'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(labelText.slice(0, 14), 128, 32);
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); sprite.position.set(0, 2.34, 0); sprite.scale.set(1.6, 0.4, 1);
 
-      g.add(torsoM, strapL, strapR, pack, canister, headPivot, lArm, rArm, lLeg, rLeg, sprite);
-      g.userData = { headPivot, torsoM, lArm, rArm, lLeg, rLeg, walk: 0, idle: Math.random() * 6, headYaw: 0, lastX: 0, lastZ: 0, lastYaw: 0 };
+      const micMat = new THREE.MeshBasicMaterial({ color: 0x37a85d, transparent: true, opacity: 0.0, side: THREE.DoubleSide });
+      const micRing = new THREE.Mesh(new THREE.RingGeometry(0.14, 0.23, 24), micMat);
+      micRing.position.set(0, 2.72, 0);
+
+      g.add(torsoM, strapL, strapR, pack, canister, headPivot, lArm, rArm, lLeg, rLeg, sprite, micRing);
+      g.userData = { headPivot, torsoM, lArm, rArm, lLeg, rLeg, sprite, micRing, micMat, walk: 0, idle: Math.random() * 6, headYaw: 0, lastX: 0, lastZ: 0, lastYaw: 0 };
       return g;
+    }
+
+    // ======= White Teeth Mimic Entity =======
+    function createWhiteTeethMonster() {
+      const g = new THREE.Group();
+      const whiteMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f7, emissive: 0x1a2226 });
+      const gumMat = new THREE.MeshBasicMaterial({ color: 0x3a070c });
+      const toothMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const mEyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
+
+      const mBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 1.9, 8), whiteMat); mBody.position.y = 1.15;
+      const mHead = new THREE.Group(); mHead.position.set(0, 2.45, 0.12);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), whiteMat); skull.scale.set(0.95, 1.15, 1.05);
+      const mouthHole = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.26, 0.24), gumMat); mouthHole.position.set(0, -0.14, 0.31);
+      mHead.add(skull, mouthHole);
+
+      for (let i = -3; i <= 3; i++) {
+        const topTooth = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 4), toothMat);
+        topTooth.rotation.x = Math.PI;
+        topTooth.position.set(i * 0.065, -0.05, 0.41);
+        const botTooth = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.1, 4), toothMat);
+        botTooth.position.set(i * 0.065, -0.23, 0.41);
+        mHead.add(topTooth, botTooth);
+      }
+
+      const mEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), mEyeMat); mEyeL.position.set(-0.15, 0.1, 0.37);
+      const mEyeR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), mEyeMat); mEyeR.position.set(0.15, 0.1, 0.37);
+      mHead.add(mEyeL, mEyeR);
+
+      const mArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.04, 1.35, 6), whiteMat); mArmL.position.set(-0.48, 1.35, 0.18); mArmL.rotation.x = -0.4;
+      const mArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.04, 1.35, 6), whiteMat); mArmR.position.set(0.48, 1.35, 0.18); mArmR.rotation.x = -0.4;
+      g.add(mBody, mHead, mArmL, mArmR);
+      g.userData = { head: mHead };
+      return g;
+    }
+
+    const mimicState = { active: true, disguisedAs: null, pos: new THREE.Vector3(CELL * 9, 0, CELL * 9), whiteMesh: createWhiteTeethMonster(), disguiseMesh: null, speed: 2.55 };
+    scene.add(mimicState.whiteMesh);
+
+    function setMimicDisguise(victimName) {
+      mimicState.disguisedAs = victimName || null;
+      if (mimicState.disguiseMesh) { scene.remove(mimicState.disguiseMesh); mimicState.disguiseMesh = null; }
+      if (victimName) {
+        mimicState.whiteMesh.visible = false;
+        mimicState.disguiseMesh = createExplorerMesh(`${victimName} [?]`);
+        mimicState.disguiseMesh.position.copy(mimicState.pos);
+        scene.add(mimicState.disguiseMesh);
+      } else {
+        mimicState.whiteMesh.visible = true;
+        mimicState.whiteMesh.position.copy(mimicState.pos);
+      }
     }
 
     const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), isHost: false, localStream: null, micOn: false };
     const mpStatusEl = document.getElementById('mp-status'), chatMessagesEl = document.getElementById('chat-messages'), toastEl = document.getElementById('mp-toast');
-    let playing = false, yaw = -Math.PI / 2, pitch = 0, monsterState = 'hidden', circleAngle = 0, circleTimer = 0, graceTimer = 0, toastTimer = null;
+    let playing = false, yaw = -Math.PI / 2, pitch = 0, monsterState = 'hidden', circleAngle = 0, circleTimer = 0, graceTimer = 0, toastTimer = null, inLocker = false;
     const playerPos = new THREE.Vector3();
+
+    let audioCtx = null, sharedReverbBuffer = null;
+    const voiceMonitors = new Map();
+    const voiceSpatial = new Map();
+    const MAX_VOICE_DIST = 26, REF_VOICE_DIST = 2.2;
+
+    function initAudio() {
+      if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+
+    function createImpulseResponse(ctx, duration = 1.35, decay = 2.6) {
+      const rate = ctx.sampleRate, length = Math.floor(rate * duration), impulse = ctx.createBuffer(2, length, rate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = impulse.getChannelData(ch);
+        for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, decay);
+      }
+      return impulse;
+    }
+
+    function ensureAudioListenerPose() {
+      if (!audioCtx) return;
+      const listener = audioCtx.listener, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      if (listener.positionX) {
+        listener.positionX.value = playerPos.x; listener.positionY.value = 1.65; listener.positionZ.value = playerPos.z;
+        listener.forwardX.value = fx; listener.forwardY.value = 0; listener.forwardZ.value = fz;
+        listener.upX.value = 0; listener.upY.value = 1; listener.upZ.value = 0;
+      } else if (listener.setPosition) {
+        listener.setPosition(playerPos.x, 1.65, playerPos.z);
+        listener.setOrientation(fx, 0, fz, 0, 1, 0);
+      }
+    }
+
+    function attachVoiceAnalyser(id, stream) {
+      try {
+        initAudio();
+        if (!audioCtx || !stream || !stream.getAudioTracks().length) return;
+        const src = audioCtx.createMediaStreamSource(stream);
+        const analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        const prev = voiceMonitors.get(id) || {};
+        voiceMonitors.set(id, { ...prev, analyser, data, micOn: true, speaking: false });
+      } catch (_) {}
+    }
+
+    function setMeshMicIndicator(mesh, micOn, speaking, now = performance.now()) {
+      if (!mesh || !mesh.userData || !mesh.userData.micRing) return;
+      const { micRing, micMat } = mesh.userData;
+      micRing.lookAt(camera.position);
+      if (!micOn) { micMat.opacity = 0; micRing.scale.setScalar(1); return; }
+      if (speaking) {
+        micMat.color.setHex(0x6eff9d); micMat.opacity = 0.95; micRing.scale.setScalar(1 + Math.sin(now * 0.018) * 0.28);
+      } else {
+        micMat.color.setHex(0x37a85d); micMat.opacity = 0.45; micRing.scale.setScalar(1);
+      }
+    }
 
     function showToast(t) { toastEl.textContent = t; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3600); }
     function appendChat(sender, text, isSys = false) { const d = document.createElement('div'); if (isSys) { d.className = 'chat-sys'; d.textContent = `• ${text}`; } else { d.innerHTML = `<b style="color:#7ae5f5;">${sender}:</b> <span>${text.replace(/</g, '&lt;')}</span>`; } chatMessagesEl.appendChild(d); chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight; }
     function getMyName() { return (document.getElementById('mp-name').value || 'Explorer').trim().slice(0, 16); }
     function removeRemoteMesh(id) { const old = MP.remoteMeshes.get(id); if (old) { scene.remove(old); MP.remoteMeshes.delete(id); } }
     function getOrCreateRemoteMesh(id, name) { if (MP.remoteMeshes.has(id)) return MP.remoteMeshes.get(id); const m = createExplorerMesh(name || id.slice(0, 8)); scene.add(m); MP.remoteMeshes.set(id, m); return m; }
-    function handlePlayerLeft(id) { const name = MP.remoteNames.get(id) || id; MP.remoteNames.delete(id); removeRemoteMesh(id); const msg = `${name} خرج من اللعبة`; showToast(msg); appendChat('', msg, true); }
-    function attachAudioStream(stream) { const a = document.createElement('audio'); a.srcObject = stream; a.autoplay = true; a.playsInline = true; a.style.display = 'none'; document.body.appendChild(a); }
-    function callPeerWithMic(id) { if (!MP.peer || !MP.localStream) return; const call = MP.peer.call(id, MP.localStream); if (call) { call.on('stream', attachAudioStream); MP.calls.push(call); } }
+    function handlePlayerLeft(id) { const name = MP.remoteNames.get(id) || id; MP.remoteNames.delete(id); voiceMonitors.delete(id); voiceSpatial.delete(id); removeRemoteMesh(id); const msg = `${name} خرج من اللعبة`; showToast(msg); appendChat('', msg, true); }
+
+    function attachAudioStream(stream, peerId = null) {
+      if (!stream || !stream.getAudioTracks().length) return;
+      initAudio();
+      const a = document.createElement('audio'); a.srcObject = stream; a.muted = true; a.autoplay = true; a.playsInline = true; a.style.display = 'none'; document.body.appendChild(a);
+      if (!peerId || !audioCtx) return;
+      attachVoiceAnalyser(peerId, stream);
+      try {
+        if (!sharedReverbBuffer) sharedReverbBuffer = createImpulseResponse(audioCtx, 1.5, 2.8);
+        const source = audioCtx.createMediaStreamSource(stream);
+        const filter = audioCtx.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 4200;
+        const panner = audioCtx.createPanner(); panner.panningModel = 'HRTF'; panner.distanceModel = 'inverse'; panner.refDistance = REF_VOICE_DIST; panner.maxDistance = MAX_VOICE_DIST; panner.rolloffFactor = 1.85;
+        const dryGain = audioCtx.createGain(); dryGain.gain.value = 0.85;
+        const convolver = audioCtx.createConvolver(); convolver.buffer = sharedReverbBuffer;
+        const delay = audioCtx.createDelay(0.6); delay.delayTime.value = 0.16;
+        const feedback = audioCtx.createGain(); feedback.gain.value = 0.34;
+        const wetGain = audioCtx.createGain(); wetGain.gain.value = 0.25;
+        const outGain = audioCtx.createGain(); outGain.gain.value = 1.0;
+
+        source.connect(filter); filter.connect(panner);
+        panner.connect(dryGain); dryGain.connect(outGain);
+        panner.connect(convolver); convolver.connect(wetGain); wetGain.connect(outGain);
+        panner.connect(delay); delay.connect(feedback); feedback.connect(delay); delay.connect(wetGain);
+        outGain.connect(audioCtx.destination);
+        voiceSpatial.set(peerId, { source, filter, panner, dryGain, convolver, delay, feedback, wetGain, outGain });
+      } catch (_) {}
+    }
+
+    function callPeerWithMic(id) { if (!MP.peer || !MP.localStream) return; const call = MP.peer.call(id, MP.localStream); if (call) { call.on('stream', s => attachAudioStream(s, call.peer)); MP.calls.push(call); } }
 
     function bindConn(conn) {
       removeRemoteMesh(conn.peer);
@@ -231,7 +396,7 @@
         mpStatusEl.textContent = `متصل (${MP.conns.length})`;
         conn.send({ type: 'hello', name: getMyName() });
         if (MP.isHost && mazeGroup) conn.send({ type: 'seed1', seed: currentMazeSeed });
-        if (MP.micOn && MP.localStream) callPeerWithMic(conn.peer);
+        if (MP.micOn && MP.localStream) { callPeerWithMic(conn.peer); conn.send({ type: 'mic_state', micOn: true, speaking: false }); }
       });
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
@@ -242,28 +407,18 @@
           const moved = Math.hypot(msg.x - m.userData.lastX, msg.z - m.userData.lastZ) > 0.015;
           const targetYaw = msg.yaw || 0;
           const yawDiff = Math.atan2(Math.sin(targetYaw - m.userData.lastYaw), Math.cos(targetYaw - m.userData.lastYaw));
-          m.position.set(msg.x, 0, msg.z);
-          m.rotation.y = targetYaw;
+          m.position.set(msg.x, 0, msg.z); m.rotation.y = targetYaw;
           if (m.userData.headPivot) {
             m.userData.headYaw = THREE.MathUtils.lerp(m.userData.headYaw, Math.max(-0.55, Math.min(0.55, yawDiff * 2.2)), 0.25);
             m.userData.headPivot.rotation.y = m.userData.headYaw;
             m.userData.headPivot.rotation.x = Math.max(-0.65, Math.min(0.65, msg.pitch || 0)) + (moved ? Math.sin(m.userData.walk * 2) * 0.05 : 0);
           }
-          if (moved) {
-            m.userData.walk += 0.28;
-            const sw = Math.sin(m.userData.walk) * 0.55;
-            m.userData.lArm.rotation.x = sw; m.userData.rArm.rotation.x = -sw;
-            m.userData.lLeg.rotation.x = -sw; m.userData.rLeg.rotation.x = sw;
-          } else {
-            m.userData.idle += 0.05;
-            const breath = Math.sin(m.userData.idle) * 0.018;
-            if (m.userData.torsoM) m.userData.torsoM.scale.set(1 + breath, 1 - breath * 0.5, 1 + breath);
-            if (m.userData.headPivot) m.userData.headPivot.position.y = 1.54 + breath * 0.7;
-            m.userData.lArm.rotation.x *= 0.85; m.userData.rArm.rotation.x *= 0.85;
-            m.userData.lLeg.rotation.x *= 0.85; m.userData.rLeg.rotation.x *= 0.85;
-          }
+          if (moved) { m.userData.walk += 0.28; const sw = Math.sin(m.userData.walk) * 0.55; m.userData.lArm.rotation.x = sw; m.userData.rArm.rotation.x = -sw; m.userData.lLeg.rotation.x = -sw; m.userData.rLeg.rotation.x = sw; }
+          else { m.userData.idle += 0.05; const breath = Math.sin(m.userData.idle) * 0.018; if (m.userData.torsoM) m.userData.torsoM.scale.set(1 + breath, 1 - breath * 0.5, 1 + breath); if (m.userData.headPivot) m.userData.headPivot.position.y = 1.54 + breath * 0.7; m.userData.lArm.rotation.x *= 0.85; m.userData.rArm.rotation.x *= 0.85; m.userData.lLeg.rotation.x *= 0.85; m.userData.rLeg.rotation.x *= 0.85; }
           m.userData.lastX = msg.x; m.userData.lastZ = msg.z; m.userData.lastYaw = targetYaw;
         } else if (msg.type === 'monster') { monsterState = msg.state; monster.visible = msg.state === 'circling'; document.getElementById('alert-box').style.display = msg.state === 'circling' ? 'block' : 'none'; if (msg.state === 'circling') { circleTimer = 7.5; graceTimer = 0.9; } }
+        else if (msg.type === 'mimic_kill') { setMimicDisguise(msg.victim || 'Explorer'); showToast(`⚠️ المتنكر قتل ${msg.victim || 'لاعباً'} واتخذ شكله!`); }
+        else if (msg.type === 'mic_state') { const cur = voiceMonitors.get(conn.peer) || { micOn: false, speaking: false }; voiceMonitors.set(conn.peer, { ...cur, micOn: !!msg.micOn, speaking: !!msg.speaking }); }
         else if (msg.type === 'chat') appendChat(msg.name || 'لاعب', msg.text.slice(0, 160));
         else if (msg.type === 'bye') handlePlayerLeft(conn.peer);
       });
@@ -277,39 +432,69 @@
       MP.peer = customId ? new Peer(customId) : new Peer();
       MP.peer.on('open', id => { mpStatusEl.textContent = `رمزك: ${id}`; });
       MP.peer.on('connection', bindConn);
-      MP.peer.on('call', call => { call.on('stream', attachAudioStream); if (MP.micOn && MP.localStream) call.answer(MP.localStream); else call.answer(); MP.calls.push(call); });
+      MP.peer.on('call', call => { call.on('stream', s => attachAudioStream(s, call.peer)); if (MP.micOn && MP.localStream) call.answer(MP.localStream); else call.answer(); MP.calls.push(call); });
       MP.peer.on('error', err => { mpStatusEl.textContent = `خطأ: ${err.type || 'P2P'}`; });
     }
 
     document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); });
+    document.getElementById('mp-solo').addEventListener('click', () => {
+      MP.isHost = true; MP.conns.forEach(c => { try { c.close(); } catch (_) {} }); MP.conns = []; MP.remoteMeshes.forEach((m, id) => removeRemoteMesh(id)); MP.remoteNames.clear(); voiceSpatial.clear();
+      if (MP.peer) { MP.peer.destroy(); MP.peer = null; }
+      const soloRoom = 'SOLO-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      mpStatusEl.textContent = `غرفة فردية: ${soloRoom}`;
+      try { sessionStorage.setItem('br_mp_mode', 'solo'); sessionStorage.setItem('br_mp_role', 'host'); sessionStorage.setItem('br_mp_room', soloRoom); sessionStorage.setItem('br_mp_friend', ''); sessionStorage.setItem('br_mp_name', getMyName()); } catch (_) {}
+      showToast('أنت الآن في غرفة فردية');
+    });
     document.getElementById('mp-join').addEventListener('click', () => { const id = document.getElementById('mp-join-id').value.trim(); if (!id) return; MP.isHost = false; if (!MP.peer) initPeer(); const w = () => { if (!MP.peer || !MP.peer.open) return setTimeout(w, 250); bindConn(MP.peer.connect(id, { reliable: true })); }; w(); });
     document.getElementById('mp-mic').addEventListener('click', async () => {
       const btn = document.getElementById('mp-mic');
-      if (!MP.micOn) { try { MP.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); MP.micOn = true; btn.textContent = '🎤 مايك: يعمل'; btn.classList.add('active-mic'); MP.conns.forEach(c => { if (c.open) callPeerWithMic(c.peer); }); } catch (_) { showToast('تعذر الوصول إلى المايكروفون'); } }
-      else { MP.localStream?.getTracks().forEach(t => t.stop()); MP.localStream = null; MP.micOn = false; btn.textContent = '🎤 مايك: مطفأ'; btn.classList.remove('active-mic'); }
+      if (!MP.micOn) {
+        try {
+          MP.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          MP.micOn = true; attachVoiceAnalyser('local', MP.localStream);
+          btn.textContent = '🎤 مايك: يعمل'; btn.classList.add('active-mic');
+          MP.conns.forEach(c => { if (c.open) { callPeerWithMic(c.peer); c.send({ type: 'mic_state', micOn: true, speaking: false }); } });
+        } catch (_) { showToast('تعذر الوصول إلى المايكروفون'); }
+      } else {
+        MP.localStream?.getTracks().forEach(t => t.stop()); MP.localStream = null; MP.micOn = false; voiceMonitors.delete('local');
+        btn.textContent = '🎤 مايك: مطفأ'; btn.classList.remove('active-mic');
+        MP.conns.forEach(c => { if (c.open) c.send({ type: 'mic_state', micOn: false, speaking: false }); });
+      }
     });
     function sendChat() { const inp = document.getElementById('chat-input'); const text = inp.value.trim(); if (!text) return; const name = getMyName(); appendChat(name, text); MP.conns.forEach(c => { if (c.open) c.send({ type: 'chat', name, text }); }); inp.value = ''; }
     document.getElementById('chat-send').addEventListener('click', sendChat);
     document.getElementById('chat-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); });
     window.addEventListener('beforeunload', () => { MP.conns.forEach(c => { try { if (c.open) c.send({ type: 'bye' }); } catch (_) {} }); });
-    setInterval(() => { if (!playing || !MP.conns.length) return; MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch }); }); }, 80);
+    setInterval(() => { if (!playing || !MP.conns.length || inLocker) return; MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch }); }); }, 80);
 
-    let audioCtx = null;
-    function initAudio() { if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
     function playSplash() { if (!audioCtx) return; const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.12), buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.exp(-i/(len*0.35)); const s = audioCtx.createBufferSource(); s.buffer = buf; const g = audioCtx.createGain(); g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.12); s.connect(g); g.connect(audioCtx.destination); s.start(now); }
     function playMonsterRoar() { if (!audioCtx) return; const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(42, now+1.5); g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now+1.55); o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+1.6); }
 
     function isWall(x, z) { const r = 0.5; for (const [px, pz] of [[x-r,z-r],[x+r,z-r],[x-r,z+r],[x+r,z+r]]) { const gx = Math.round(px/CELL), gz = Math.round(pz/CELL); if (gz < 0 || gz >= GRID || gx < 0 || gx >= GRID || MAP[gz][gx] === 1) return true; } return false; }
+    function toggleLocker() { if (!playing) return; const near = lockers.some(l => Math.hypot(playerPos.x - l.x, playerPos.z - l.z) < 2.6); if (!inLocker && !near) { showToast('اقترب من خزانة للاختباء (E)'); return; } inLocker = !inLocker; showToast(inLocker ? 'أنت مختبئ داخل الخزانة — الوحش لا يستطيع دخولها' : 'خرجت من الخزانة'); }
+
     let splashTimer = 0; const keys = {}; let joyX = 0, joyY = 0;
-    function startLevel(regenSeed = false) { initAudio(); if (regenSeed && (!MP.conns.length || MP.isHost)) { currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; MP.conns.forEach(c => { if (c.open) c.send({ type: 'seed1', seed: currentMazeSeed }); }); } buildBathroomMaze(currentMazeSeed); playerPos.copy(spawnPos); yaw = -Math.PI / 2; pitch = 0; monsterState = 'hidden'; monster.visible = false; document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'none'; document.getElementById('start-screen').style.display = 'none'; document.getElementById('end-screen').style.display = 'none'; if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) mobileControls.style.display = 'block'; playing = true; }
+    function startLevel(regenSeed = false) {
+      initAudio();
+      if (regenSeed && (!MP.conns.length || MP.isHost)) { currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; MP.conns.forEach(c => { if (c.open) c.send({ type: 'seed1', seed: currentMazeSeed }); }); }
+      buildBathroomMaze(currentMazeSeed);
+      playerPos.copy(spawnPos); yaw = -Math.PI / 2; pitch = 0; inLocker = false;
+      mimicState.pos.set(exitPos.x, 0, exitPos.z); setMimicDisguise(null);
+      monsterState = 'hidden'; monster.visible = false;
+      document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'none'; document.getElementById('start-screen').style.display = 'none'; document.getElementById('end-screen').style.display = 'none';
+      if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) mobileControls.style.display = 'block';
+      playing = true;
+    }
+
     document.getElementById('start-btn').addEventListener('click', () => startLevel(false));
     document.getElementById('retry-btn').addEventListener('click', () => startLevel(true));
     document.getElementById('go0-btn').addEventListener('click', () => { window.location.href = 'index.html'; });
-    window.addEventListener('keydown', e => { keys[e.code] = true; }); window.addEventListener('keyup', e => { keys[e.code] = false; });
+    window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyE') toggleLocker(); });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
     renderer.domElement.addEventListener('click', () => { if (playing && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.(); });
     window.addEventListener('mousemove', e => { if (!playing || document.pointerLockElement !== renderer.domElement) return; yaw -= e.movementX * 0.0022; pitch = Math.max(-0.85, Math.min(0.85, pitch - e.movementY * 0.0022)); });
 
-    const joyZone = document.getElementById('joystick-zone'), joyKnob = document.getElementById('joystick-knob'), lookZone = document.getElementById('look-zone');
+    const mobileControls = document.getElementById('mobile-controls'), joyZone = document.getElementById('joystick-zone'), joyKnob = document.getElementById('joystick-knob'), lookZone = document.getElementById('look-zone');
     let joyId = null, jCenter = { x: 0, y: 0 }, lookId = null, lx = 0, ly = 0;
     joyZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joyId = t.identifier; const r = joyZone.getBoundingClientRect(); jCenter = { x: r.left+r.width/2, y: r.top+r.height/2 }; }, { passive: false });
     joyZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) { let dx = t.clientX-jCenter.x, dy = t.clientY-jCenter.y; const d = Math.hypot(dx, dy); if (d > 40) { dx = dx/d*40; dy = dy/d*40; } joyKnob.style.transform = `translate(${dx}px,${dy}px)`; joyX = dx/40; joyY = dy/40; } }, { passive: false });
@@ -317,9 +502,74 @@
     lookZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; lookId = t.identifier; lx = t.clientX; ly = t.clientY; }, { passive: false });
     lookZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === lookId) { yaw -= (t.clientX-lx)*0.005; pitch = Math.max(-0.85, Math.min(0.85, pitch-(t.clientY-ly)*0.004)); lx = t.clientX; ly = t.clientY; } }, { passive: false });
     lookZone.addEventListener('touchend', () => { lookId = null; });
+    document.getElementById('locker-btn').addEventListener('touchstart', e => { e.preventDefault(); toggleLocker(); }, { passive: false });
 
-    function triggerLose() { playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'flex'; playMonsterRoar(); setTimeout(() => { document.getElementById('jumpscare').style.display = 'none'; document.getElementById('end-title').textContent = 'أحس بك الوحش!'; document.getElementById('end-title').style.color = '#ff4d4d'; document.getElementById('end-msg').textContent = 'تحركت أثناء دورانه حولك...'; document.getElementById('end-screen').style.display = 'flex'; }, 1100); }
+    function triggerLose(msg = 'تحركت أثناء دورانه حولك...') { playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'flex'; playMonsterRoar(); setTimeout(() => { document.getElementById('jumpscare').style.display = 'none'; document.getElementById('end-title').textContent = 'أحس بك الوحش!'; document.getElementById('end-title').style.color = '#ff4d4d'; document.getElementById('end-msg').textContent = msg; document.getElementById('end-screen').style.display = 'flex'; }, 1100); }
     function triggerWin() { playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('end-title').textContent = 'نجوت من متاهة الحمّام!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'أحسنت! خرجت من Level 1 بنجاح.'; document.getElementById('end-screen').style.display = 'flex'; }
+
+    function updateMimic(dt, now) {
+      if (!playing || !mimicState.active) return;
+      const toTarget = new THREE.Vector3(playerPos.x - mimicState.pos.x, 0, playerPos.z - mimicState.pos.z);
+      const dist = toTarget.length();
+      if (dist > 0.3 && !inLocker) {
+        toTarget.normalize();
+        const stepX = mimicState.pos.x + toTarget.x * mimicState.speed * dt, stepZ = mimicState.pos.z + toTarget.z * mimicState.speed * dt;
+        const hitsLocker = lockers.some(l => Math.hypot(stepX - l.x, stepZ - l.z) < 1.15);
+        if (!hitsLocker && !isWall(stepX, mimicState.pos.z)) mimicState.pos.x = stepX;
+        if (!hitsLocker && !isWall(mimicState.pos.x, stepZ)) mimicState.pos.z = stepZ;
+      }
+      const activeMesh = mimicState.disguiseMesh || mimicState.whiteMesh;
+      activeMesh.position.set(mimicState.pos.x, 0, mimicState.pos.z); activeMesh.lookAt(playerPos.x, 0, playerPos.z);
+      if (!mimicState.disguiseMesh) mimicState.whiteMesh.userData.head.rotation.x = Math.sin(now * 0.012) * 0.25;
+      if (!inLocker && dist < 1.25) {
+        const victim = getMyName(); MP.conns.forEach(c => { if (c.open) c.send({ type: 'mimic_kill', victim }); });
+        setMimicDisguise(victim); triggerLose('قتلك المتنكر الأبيض واتخذ شكلك!');
+      }
+    }
+
+    let lastMicBroadcast = 0;
+    function updateVoiceIndicators(now) {
+      MP.remoteMeshes.forEach((mesh, id) => {
+        const mon = voiceMonitors.get(id);
+        let speaking = !!(mon && mon.speaking);
+        if (mon && mon.analyser && mon.data) {
+          mon.analyser.getByteFrequencyData(mon.data);
+          let sum = 0; for (let i = 0; i < mon.data.length; i++) sum += mon.data[i];
+          speaking = (sum / mon.data.length) > 14; mon.speaking = speaking;
+        }
+        setMeshMicIndicator(mesh, !!(mon && mon.micOn), speaking, now);
+      });
+      if (MP.micOn && now - lastMicBroadcast > 140) {
+        lastMicBroadcast = now;
+        const localMon = voiceMonitors.get('local');
+        let speaking = false;
+        if (localMon && localMon.analyser && localMon.data) {
+          localMon.analyser.getByteFrequencyData(localMon.data);
+          let sum = 0; for (let i = 0; i < localMon.data.length; i++) sum += localMon.data[i];
+          speaking = (sum / localMon.data.length) > 16;
+        }
+        MP.conns.forEach(c => { if (c.open) c.send({ type: 'mic_state', micOn: true, speaking }); });
+      }
+    }
+
+    function updateProximityVoice(now) {
+      if (!audioCtx || audioCtx.state === 'suspended') return;
+      ensureAudioListenerPose();
+      voiceSpatial.forEach((node, peerId) => {
+        const mesh = MP.remoteMeshes.get(peerId);
+        if (!mesh) { node.outGain.gain.setTargetAtTime(0, now / 1000, 0.08); return; }
+        const px = mesh.position.x, pz = mesh.position.z, dist = Math.hypot(px - playerPos.x, pz - playerPos.z);
+        if (node.panner.positionX) { node.panner.positionX.value = px; node.panner.positionY.value = 1.5; node.panner.positionZ.value = pz; }
+        else if (node.panner.setPosition) node.panner.setPosition(px, 1.5, pz);
+        const t = Math.max(0, Math.min(1, 1 - (dist - REF_VOICE_DIST) / (MAX_VOICE_DIST - REF_VOICE_DIST)));
+        const smoothAtten = t * t;
+        node.filter.frequency.setTargetAtTime(520 + smoothAtten * 4200, now / 1000, 0.08);
+        node.dryGain.gain.setTargetAtTime(0.95 * smoothAtten, now / 1000, 0.08);
+        node.wetGain.gain.setTargetAtTime((0.14 + (1 - smoothAtten) * 0.55) * Math.max(0.05, t), now / 1000, 0.1);
+        node.feedback.gain.setTargetAtTime(0.22 + (1 - smoothAtten) * 0.22, now / 1000, 0.12);
+        node.outGain.gain.setTargetAtTime(dist > MAX_VOICE_DIST ? 0 : 1, now / 1000, 0.1);
+      });
+    }
 
     let last = performance.now();
     function animate(now) {
@@ -327,25 +577,32 @@
       if (waterMesh) waterMesh.position.y = 0.34 + Math.sin(now * 0.0022) * 0.025;
       if (playing) {
         let forward = 0, right = 0;
-        if (keys['KeyW'] || keys['KeyZ'] || keys['ArrowUp']) forward += 1; if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) right += 1; if (keys['KeyA'] || keys['KeyQ'] || keys['ArrowLeft']) right -= 1;
-        forward -= joyY; right += joyX; const moving = Math.hypot(forward, right) > 0.08;
+        if (!inLocker) {
+          if (keys['KeyW'] || keys['KeyZ'] || keys['ArrowUp']) forward += 1; if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) right += 1; if (keys['KeyA'] || keys['KeyQ'] || keys['ArrowLeft']) right -= 1;
+          forward -= joyY; right += joyX;
+        }
+        const moving = Math.hypot(forward, right) > 0.08;
         if (monsterState === 'circling' && graceTimer <= 0 && moving) { triggerLose(); return; }
         if (moving) { const len = Math.max(1, Math.hypot(forward, right)); forward /= len; right /= len; const dx = (-Math.sin(yaw)*forward + Math.cos(yaw)*right)*3.3*dt, dz = (-Math.cos(yaw)*forward - Math.sin(yaw)*right)*3.3*dt; if (!isWall(playerPos.x+dx, playerPos.z)) playerPos.x += dx; if (!isWall(playerPos.x, playerPos.z+dz)) playerPos.z += dz; splashTimer -= dt; if (splashTimer <= 0) { playSplash(); splashTimer = 0.45; } }
         camera.position.set(playerPos.x, 1.65 + (moving ? Math.sin(now*0.008)*0.04 : 0), playerPos.z); camera.rotation.set(pitch, yaw, 0);
-        if (monsterState === 'hidden' && Math.hypot(playerPos.x - mirrorPos.x, playerPos.z - mirrorPos.z) < 5.2) { monsterState = 'circling'; monster.visible = true; circleTimer = 7.5; graceTimer = 0.9; playMonsterRoar(); document.getElementById('alert-box').style.display = 'block'; MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', state: 'circling' }); }); }
+        if (monsterState === 'hidden' && !inLocker && Math.hypot(playerPos.x - mirrorPos.x, playerPos.z - mirrorPos.z) < 5.2) { monsterState = 'circling'; monster.visible = true; circleTimer = 7.5; graceTimer = 0.9; playMonsterRoar(); document.getElementById('alert-box').style.display = 'block'; MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', state: 'circling' }); }); }
         if (monsterState === 'circling') { graceTimer -= dt; circleTimer -= dt; circleAngle += dt * 1.45; monster.position.set(playerPos.x + Math.cos(circleAngle)*3.4, 0.25, playerPos.z + Math.sin(circleAngle)*3.4); monster.lookAt(playerPos.x, 0.25, playerPos.z); if (circleTimer <= 0) { monsterState = 'gone'; monster.visible = false; document.getElementById('alert-box').style.display = 'none'; MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', state: 'gone' }); }); } }
-        if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 2.0) triggerWin();
+        updateMimic(dt, now);
+        if (!inLocker && Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 2.0) triggerWin();
       }
+      updateVoiceIndicators(now);
+      updateProximityVoice(now);
       renderer.render(scene, camera);
     }
 
     buildBathroomMaze(currentMazeSeed);
     try {
-      const role = sessionStorage.getItem('br_mp_role'), room = sessionStorage.getItem('br_mp_room'), savedName = sessionStorage.getItem('br_mp_name');
+      const mode = sessionStorage.getItem('br_mp_mode'), role = sessionStorage.getItem('br_mp_role'), room = sessionStorage.getItem('br_mp_room'), firstFriend = sessionStorage.getItem('br_mp_friend'), savedName = sessionStorage.getItem('br_mp_name');
       if (savedName) document.getElementById('mp-name').value = savedName;
-      if (role === 'host' && room) { MP.isHost = true; initPeer(room); }
-      else if (role === 'guest' && room) { MP.isHost = false; document.getElementById('mp-join-id').value = room; initPeer(); const w = () => { if (!MP.peer || !MP.peer.open) return setTimeout(w, 300); bindConn(MP.peer.connect(room, { reliable: true })); }; w(); }
+      if (mode === 'solo') { MP.isHost = true; mpStatusEl.textContent = `غرفة فردية: ${room || 'SOLO'}`; }
+      else if (role === 'host' && room) { MP.isHost = true; initPeer(room); if (firstFriend) { const wHost = () => { if (!MP.peer || !MP.peer.open) return setTimeout(wHost, 300); bindConn(MP.peer.connect(firstFriend, { reliable: true })); }; wHost(); } }
+      else if (firstFriend || room) { const targetPeer = firstFriend || room; MP.isHost = false; document.getElementById('mp-join-id').value = targetPeer; initPeer(); const wGuest = () => { if (!MP.peer || !MP.peer.open) return setTimeout(wGuest, 300); bindConn(MP.peer.connect(targetPeer, { reliable: true })); }; wGuest(); }
     } catch (_) {}
     requestAnimationFrame(animate);
     window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
