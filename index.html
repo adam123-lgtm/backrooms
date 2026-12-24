@@ -330,7 +330,8 @@
       return g;
     }
 
-    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), isHost: false, localStream: null, micOn: false };
+    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), isHost: false, localStream: null, micOn: false, lastMonsterSync: 0 };
+    let monsterNetworkTarget = null;
     const mpStatusEl = document.getElementById('mp-status'), chatMessagesEl = document.getElementById('chat-messages'), toastEl = document.getElementById('mp-toast');
     let toastTimer = null;
     function showToast(t) { toastEl.textContent = t; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3600); }
@@ -350,13 +351,15 @@
         if (!MP.conns.includes(conn)) MP.conns.push(conn);
         mpStatusEl.textContent = `متصل (${MP.conns.length})`;
         conn.send({ type: 'hello', name: getMyName() });
-        if (MP.isHost && backroomsGroup) conn.send({ type: 'seed', seed: currentMazeSeed });
+        if (MP.isHost) { if (!backroomsGroup) buildBackrooms(currentMazeSeed); conn.send({ type: 'world', seed: currentMazeSeed, monster: { x: entity.position.x, z: entity.position.z } }); }
         if (MP.micOn && MP.localStream) callPeerWithMic(conn.peer);
       });
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'hello') { MP.remoteNames.set(conn.peer, (msg.name || 'Explorer').slice(0, 16)); getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer)); appendChat('', `${MP.remoteNames.get(conn.peer)} انضم إلى الغرفة`, true); }
-        else if (msg.type === 'seed' && typeof msg.seed === 'number') { buildBackrooms(msg.seed); if (gameState === 'play') { playerPos.copy(spawnPos); entity.position.copy(entitySpawnPos); } }
+        else if ((msg.type === 'seed' || msg.type === 'world') && typeof msg.seed === 'number') { buildBackrooms(msg.seed); if (gameState === 'play') playerPos.copy(spawnPos); if (msg.monster && !MP.isHost) entity.position.set(msg.monster.x, 0, msg.monster.z); entity.visible = true; }
+        else if (msg.type === 'monster' && !MP.isHost && Number.isFinite(msg.x) && Number.isFinite(msg.z)) { entity.position.set(msg.x, 0, msg.z); entity.rotation.y = msg.yaw || 0; }
+        else if (msg.type === 'caught' && msg.playerId === MP.peer?.id && gameState === 'play') triggerLose();
         else if (msg.type === 'pos' && typeof msg.x === 'number') {
           const m = getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
           const moved = Math.hypot(msg.x - m.userData.lastX, msg.z - m.userData.lastZ) > 0.015;
@@ -383,7 +386,8 @@
             m.userData.lLeg.rotation.x *= 0.85; m.userData.rLeg.rotation.x *= 0.85;
           }
           m.userData.lastX = msg.x; m.userData.lastZ = msg.z; m.userData.lastYaw = targetYaw;
-        } else if (msg.type === 'chat') appendChat(msg.name || 'لاعب', msg.text.slice(0, 160));
+          if (MP.isHost) MP.conns.forEach(other => { if (other !== conn && other.open) other.send(msg); });
+        } else if (msg.type === 'chat') { appendChat(msg.name || 'لاعب', String(msg.text || '').slice(0, 160)); if (MP.isHost) MP.conns.forEach(other => { if (other !== conn && other.open) other.send(msg); }); }
         else if (msg.type === 'bye') handlePlayerLeft(conn.peer);
       });
       conn.on('close', () => { MP.conns = MP.conns.filter(c => c !== conn); handlePlayerLeft(conn.peer); mpStatusEl.textContent = MP.conns.length ? `متصل (${MP.conns.length})` : 'غير متصل'; });
@@ -400,7 +404,7 @@
       MP.peer.on('error', err => { mpStatusEl.textContent = `خطأ: ${err.type || 'P2P'}`; });
     }
 
-    document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = (Date.now() % 1000000000) + 1; initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); });
+    document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = (Date.now() % 1000000000) + 1; buildBackrooms(currentMazeSeed); entity.position.copy(entitySpawnPos); entity.visible = true; initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); });
     document.getElementById('mp-join').addEventListener('click', () => { const id = document.getElementById('mp-join-id').value.trim(); if (!id) return; MP.isHost = false; if (!MP.peer) initPeer(); const w = () => { if (!MP.peer || !MP.peer.open) return setTimeout(w, 250); bindConn(MP.peer.connect(id, { reliable: true })); }; w(); });
     document.getElementById('mp-mic').addEventListener('click', async () => {
       const btn = document.getElementById('mp-mic');
@@ -411,7 +415,10 @@
     document.getElementById('chat-send').addEventListener('click', sendChat);
     document.getElementById('chat-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); });
     window.addEventListener('beforeunload', () => { MP.conns.forEach(c => { try { if (c.open) c.send({ type: 'bye' }); } catch (_) {} }); });
-    setInterval(() => { if (gameState !== 'play' || !MP.conns.length) return; MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch }); }); }, 80);
+    setInterval(() => { if (gameState !== 'play' || !MP.conns.length) return;
+      MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch }); });
+      if (MP.isHost) MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', x: entity.position.x, z: entity.position.z, yaw: entity.rotation.y }); });
+    }, 80);
 
     // نظام صوت موحد: مستوى الصوت + صدى قابل للتعديل من القائمة.
     let audioCtx = null, humGain = null, heartbeatTimer = 0, breathTimer = 0;
@@ -558,14 +565,26 @@
         const speed = wantsSprint ? 6.2 : 3.3; stamina = wantsSprint ? Math.max(0, stamina - 30*dt) : Math.min(100, stamina + 18*dt); document.getElementById('stamina-bar').style.width = stamina + '%';
         if (wantsSprint) { breathTimer -= dt; if (breathTimer <= 0) { playBreathSound(1 - stamina/100); breathTimer = 0.55; } }
         if (moving) { const len = Math.max(1, Math.hypot(forward, right)); forward /= len; right /= len; const dx = (-Math.sin(yaw)*forward + Math.cos(yaw)*right)*speed*dt, dz = (-Math.cos(yaw)*forward - Math.sin(yaw)*right)*speed*dt; if (!isWall(playerPos.x+dx, playerPos.z)) playerPos.x += dx; if (!isWall(playerPos.x, playerPos.z+dz)) playerPos.z += dz; bobTime += dt*(wantsSprint ? 13 : 8); stepTimer -= dt; if (stepTimer <= 0) { playFootstep(wantsSprint); stepTimer = wantsSprint ? 0.3 : 0.48; } }
-        const toP = new THREE.Vector3(playerPos.x - entity.position.x, 0, playerPos.z - entity.position.z), dist = toP.length(), danger = Math.max(0, Math.min(1, (11 - dist)/9));
         camera.position.set(playerPos.x, 1.65 + (moving ? Math.sin(bobTime)*0.05 : 0), playerPos.z); setCameraRotation(yaw, pitch, 0);
-        entity.lookAt(playerPos.x, 0, playerPos.z);
-        if (dist > 0.2) { toP.normalize(); const ex = entity.position.x + toP.x*1.9*dt, ez = entity.position.z + toP.z*1.9*dt; if (!isWall(ex, entity.position.z)) entity.position.x = ex; if (!isWall(entity.position.x, ez)) entity.position.z = ez; }
+        // في اللعب الجماعي: المضيف وحده يحرك وحشاً واحداً ويختار أقرب لاعب؛ ثم يرسل موقعه للجميع.
+        const sharedSession = !!(MP.peer && MP.conns.length);
+        let targets = [{ id: MP.peer?.id || 'local', pos: playerPos }];
+        if (MP.isHost) MP.remoteMeshes.forEach((mesh, id) => targets.push({ id, pos: mesh.position }));
+        if (!sharedSession || MP.isHost) {
+          let target = targets[0], best = Infinity;
+          for (const candidate of targets) { const d = Math.hypot(candidate.pos.x - entity.position.x, candidate.pos.z - entity.position.z); if (d < best) { best = d; target = candidate; } }
+          monsterNetworkTarget = target.id;
+          const toP = new THREE.Vector3(target.pos.x - entity.position.x, 0, target.pos.z - entity.position.z);
+          if (best > 0.2) { toP.normalize(); const ex = entity.position.x + toP.x*1.9*dt, ez = entity.position.z + toP.z*1.9*dt; if (!isWall(ex, entity.position.z)) entity.position.x = ex; if (!isWall(entity.position.x, ez)) entity.position.z = ez; }
+          entity.lookAt(target.pos.x, 0, target.pos.z);
+          if (sharedSession && MP.isHost && best < 1.2 && target.id !== MP.peer?.id) MP.conns.forEach(c => { if (c.open && c.peer === target.id) c.send({ type: 'caught', playerId: target.id }); });
+        }
+        const toLocal = Math.hypot(playerPos.x - entity.position.x, playerPos.z - entity.position.z);
+        const danger = Math.max(0, Math.min(1, (11 - toLocal)/9));
         monsterAnim += dt * 7; armL.rotation.x = Math.sin(monsterAnim)*0.5; armR.rotation.x = -Math.sin(monsterAnim)*0.5;
         if (danger > 0.1) { heartbeatTimer -= dt; if (heartbeatTimer <= 0) { playHeartbeat(danger); heartbeatTimer = 0.5; } }
         document.getElementById('danger-vignette').style.opacity = danger.toFixed(2);
-        if (dist < 1.2) triggerLose(); else if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 1.6) triggerWin();
+        if (toLocal < 1.2) triggerLose(); else if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 1.6) triggerWin();
       }
       renderer.render(scene, camera);
     }

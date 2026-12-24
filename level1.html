@@ -44,6 +44,9 @@
     .big-eye::after { content: ''; position: absolute; top: 26px; left: 26px; width: 18px; height: 18px; background: #000; border-radius: 50%; }
     .big-eye.l { left: 42px; } .big-eye.r { right: 42px; }
     .big-mouth { position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%); width: 130px; height: 76px; background: #220000; border: 4px solid #ff2020; border-radius: 40%; }
+    .big-mouth::before, .big-mouth::after { content: ''; position: absolute; left: 8px; right: 8px; height: 17px; background: repeating-linear-gradient(90deg, #fff8e8 0 10px, #d8d4ca 10px 12px); clip-path: polygon(0 0,100% 0,94% 100%,84% 35%,74% 100%,64% 35%,54% 100%,44% 35%,34% 100%,24% 35%,14% 100%,6% 35%); }
+    .big-mouth::before { top: 0; }
+    .big-mouth::after { bottom: 0; transform: rotate(180deg); }
     @keyframes shake { from{transform:translate(-16px,10px) scale(1.1);} to{transform:translate(16px,-10px) scale(1.25);} }
     #mobile-controls { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none; }
     #joystick-zone { position: absolute; bottom: 26px; left: 26px; width: 120px; height: 120px; border-radius: 50%; background: rgba(122, 229, 245, 0.16); border: 2px solid rgba(122, 229, 245, 0.5); pointer-events: auto; display: flex; align-items: center; justify-content: center; }
@@ -238,40 +241,156 @@
       return g;
     }
 
-    // ======= White Teeth Mimic Entity =======
+    // ======= Enhanced White Mimic: long jaw, layered teeth and animated mouth =======
     function createWhiteTeethMonster() {
       const g = new THREE.Group();
-      const whiteMat = new THREE.MeshLambertMaterial({ color: 0xf4f6f7, emissive: 0x1a2226 });
-      const gumMat = new THREE.MeshBasicMaterial({ color: 0x3a070c });
-      const toothMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const mEyeMat = new THREE.MeshBasicMaterial({ color: 0xff1e1e });
 
-      const mBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 1.9, 8), whiteMat); mBody.position.y = 1.15;
-      const mHead = new THREE.Group(); mHead.position.set(0, 2.45, 0.12);
-      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 10), whiteMat); skull.scale.set(0.95, 1.15, 1.05);
-      const mouthHole = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.26, 0.24), gumMat); mouthHole.position.set(0, -0.14, 0.31);
-      mHead.add(skull, mouthHole);
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: 0xdfe5e4, roughness: 0.88, metalness: 0.02
+      });
+      const shadowMat = new THREE.MeshStandardMaterial({
+        color: 0x182126, roughness: 1
+      });
+      const gumMat = new THREE.MeshStandardMaterial({
+        color: 0x641b29, roughness: 0.72
+      });
+      const mouthMat = new THREE.MeshStandardMaterial({
+        color: 0x08090d, roughness: 1
+      });
+      const toothMat = new THREE.MeshStandardMaterial({
+        color: 0xfff6dc, roughness: 0.28, metalness: 0.02
+      });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2525 });
+      const glowMat = new THREE.MeshBasicMaterial({ color: 0xff5555 });
 
-      for (let i = -3; i <= 3; i++) {
-        const topTooth = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 4), toothMat);
-        topTooth.rotation.x = Math.PI;
-        topTooth.position.set(i * 0.065, -0.05, 0.41);
-        const botTooth = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.1, 4), toothMat);
-        botTooth.position.set(i * 0.065, -0.23, 0.41);
-        mHead.add(topTooth, botTooth);
+      // Thin, unnaturally tall body and hunched shoulders.
+      const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.29, 1.25, 4, 8), skinMat);
+      torso.position.set(0, 1.12, 0);
+      torso.scale.set(0.82, 1.05, 0.78);
+
+      const chestRidge = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), skinMat);
+      chestRidge.position.set(0, 1.72, 0.02);
+      chestRidge.scale.set(1.2, 0.65, 0.78);
+
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, 0.72, 8), skinMat);
+      neck.position.set(0, 2.05, 0.03);
+      neck.rotation.x = -0.12;
+
+      // Head is slightly tilted forward to make the face visible while chasing.
+      const head = new THREE.Group();
+      head.position.set(0, 2.48, 0.12);
+      head.rotation.x = -0.08;
+
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.48, 16, 12), skinMat);
+      skull.scale.set(0.92, 1.14, 0.9);
+      head.add(skull);
+
+      // Deep eye sockets with small glowing eyes.
+      for (const side of [-1, 1]) {
+        const socket = new THREE.Mesh(new THREE.SphereGeometry(0.145, 10, 8), shadowMat);
+        socket.position.set(side * 0.19, 0.13, 0.365);
+        socket.scale.set(1.1, 1.2, 0.45);
+        head.add(socket);
+
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.073, 10, 8), eyeMat);
+        eye.position.set(side * 0.19, 0.13, 0.425);
+        head.add(eye);
+
+        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), glowMat);
+        glint.position.set(side * 0.19 - 0.018, 0.155, 0.49);
+        head.add(glint);
       }
 
-      const mEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), mEyeMat); mEyeL.position.set(-0.15, 0.1, 0.37);
-      const mEyeR = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 6), mEyeMat); mEyeR.position.set(0.15, 0.1, 0.37);
-      mHead.add(mEyeL, mEyeR);
+      // Long, dark mouth cavity.
+      const mouth = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10), mouthMat);
+      mouth.position.set(0, -0.18, 0.39);
+      mouth.scale.set(0.34, 0.43, 0.12);
+      head.add(mouth);
 
-      const mArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.04, 1.35, 6), whiteMat); mArmL.position.set(-0.48, 1.35, 0.18); mArmL.rotation.x = -0.4;
-      const mArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.04, 1.35, 6), whiteMat); mArmR.position.set(0.48, 1.35, 0.18); mArmR.rotation.x = -0.4;
-      g.add(mBody, mHead, mArmL, mArmR);
-      g.userData = { head: mHead };
+      // Gum line sits in front of the cavity.
+      const upperGum = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), gumMat);
+      upperGum.position.set(0, -0.015, 0.485);
+      upperGum.scale.set(0.30, 0.075, 0.045);
+      head.add(upperGum);
+
+      const lowerGum = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), gumMat);
+      lowerGum.position.set(0, -0.385, 0.48);
+      lowerGum.scale.set(0.27, 0.065, 0.045);
+      head.add(lowerGum);
+
+      // Tongue-like shape adds depth without graphic detail.
+      const tongue = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ color: 0x9b3544, roughness: 0.8 }));
+      tongue.position.set(0, -0.31, 0.49);
+      tongue.scale.set(0.12, 0.11, 0.035);
+      head.add(tongue);
+
+      // Separate lower jaw pivots open and closed during the chase.
+      const jawPivot = new THREE.Group();
+      jawPivot.position.set(0, -0.31, 0.35);
+      const jaw = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), skinMat);
+      jaw.position.set(0, -0.13, 0.025);
+      jaw.scale.set(0.34, 0.13, 0.15);
+      jawPivot.add(jaw);
+
+      const jawGum = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), gumMat);
+      jawGum.position.set(0, -0.055, 0.135);
+      jawGum.scale.set(0.28, 0.045, 0.035);
+      jawPivot.add(jawGum);
+
+      // Build two curved rows of uneven teeth. The outer pair are longer fangs.
+      const toothCount = 9;
+      for (let i = 0; i < toothCount; i++) {
+        const x = (i - (toothCount - 1) / 2) * 0.064;
+        const edge = Math.abs(i - (toothCount - 1) / 2);
+        const isFang = edge >= 3;
+        const height = isFang ? 0.19 : 0.105 + (i % 2) * 0.018;
+        const radius = isFang ? 0.052 : 0.037;
+
+        const upper = new THREE.Mesh(new THREE.ConeGeometry(radius, height, 5), toothMat);
+        upper.rotation.x = Math.PI;
+        upper.position.set(x, -0.075, 0.535);
+        upper.scale.z = 0.72;
+        head.add(upper);
+
+        const lower = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.92, height * 0.82, 5), toothMat);
+        lower.position.set(x, -0.405, 0.535);
+        lower.scale.z = 0.72;
+        jawPivot.add(lower);
+      }
+      head.add(jawPivot);
+
+      // Small nostrils and cheek ridges make the silhouette less spherical.
+      for (const side of [-1, 1]) {
+        const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.035, 7, 6), shadowMat);
+        nostril.position.set(side * 0.075, -0.025, 0.438);
+        nostril.scale.set(1, 0.65, 0.45);
+        head.add(nostril);
+
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), skinMat);
+        cheek.position.set(side * 0.34, -0.17, 0.22);
+        cheek.scale.set(0.65, 1.1, 0.72);
+        head.add(cheek);
+      }
+
+      // Long arms hang below the shoulders.
+      const armL = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.95, 4, 7), skinMat);
+      armL.position.set(-0.43, 1.15, 0.12);
+      armL.rotation.z = -0.17;
+      armL.rotation.x = -0.18;
+
+      const armR = armL.clone();
+      armR.position.x = 0.43;
+      armR.rotation.z = 0.17;
+
+      const handL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 8, 7), skinMat);
+      handL.position.set(-0.48, 0.55, 0.2);
+      const handR = handL.clone();
+      handR.position.x = 0.48;
+
+      g.add(torso, chestRidge, neck, head, armL, armR, handL, handR);
+      g.userData = { head, jaw: jawPivot, arms: [armL, armR], idleOffset: Math.random() * 6 };
       return g;
     }
-
     const mimicState = { active: true, disguisedAs: null, pos: new THREE.Vector3(CELL * 9, 0, CELL * 9), whiteMesh: createWhiteTeethMonster(), disguiseMesh: null, speed: 2.55 };
     scene.add(mimicState.whiteMesh);
 
@@ -289,7 +408,7 @@
       }
     }
 
-    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), isHost: false, localStream: null, micOn: false };
+    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), remoteHidden: new Map(), isHost: false, localStream: null, micOn: false };
     const mpStatusEl = document.getElementById('mp-status'), chatMessagesEl = document.getElementById('chat-messages'), toastEl = document.getElementById('mp-toast');
     let playing = false, yaw = -Math.PI / 2, pitch = 0, monsterState = 'hidden', circleAngle = 0, circleTimer = 0, graceTimer = 0, toastTimer = null, inLocker = false;
     const playerPos = new THREE.Vector3();
@@ -357,7 +476,7 @@
     function getMyName() { return (document.getElementById('mp-name').value || 'Explorer').trim().slice(0, 16); }
     function removeRemoteMesh(id) { const old = MP.remoteMeshes.get(id); if (old) { scene.remove(old); MP.remoteMeshes.delete(id); } }
     function getOrCreateRemoteMesh(id, name) { if (MP.remoteMeshes.has(id)) return MP.remoteMeshes.get(id); const m = createExplorerMesh(name || id.slice(0, 8)); scene.add(m); MP.remoteMeshes.set(id, m); return m; }
-    function handlePlayerLeft(id) { const name = MP.remoteNames.get(id) || id; MP.remoteNames.delete(id); voiceMonitors.delete(id); voiceSpatial.delete(id); removeRemoteMesh(id); const msg = `${name} خرج من اللعبة`; showToast(msg); appendChat('', msg, true); }
+    function handlePlayerLeft(id) { const name = MP.remoteNames.get(id) || id; MP.remoteNames.delete(id); MP.remoteHidden.delete(id); voiceMonitors.delete(id); voiceSpatial.delete(id); removeRemoteMesh(id); const msg = `${name} خرج من اللعبة`; showToast(msg); appendChat('', msg, true); }
 
     function attachAudioStream(stream, peerId = null) {
       if (!stream || !stream.getAudioTracks().length) return;
@@ -395,35 +514,136 @@
         if (!MP.conns.includes(conn)) MP.conns.push(conn);
         mpStatusEl.textContent = `متصل (${MP.conns.length})`;
         conn.send({ type: 'hello', name: getMyName() });
-        if (MP.isHost && mazeGroup) conn.send({ type: 'seed1', seed: currentMazeSeed });
-        if (MP.micOn && MP.localStream) { callPeerWithMic(conn.peer); conn.send({ type: 'mic_state', micOn: true, speaking: false }); }
+        if (MP.isHost && mazeGroup) {
+          conn.send({ type: 'seed1', seed: currentMazeSeed });
+          conn.send({
+            type: 'world',
+            mimic: {
+              x: mimicState.pos.x,
+              z: mimicState.pos.z,
+              active: mimicState.active,
+              disguisedAs: mimicState.disguisedAs
+            }
+          });
+        }
+        if (MP.micOn && MP.localStream) {
+          callPeerWithMic(conn.peer);
+          conn.send({ type: 'mic_state', micOn: true, speaking: false });
+        }
       });
+
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'hello') { MP.remoteNames.set(conn.peer, (msg.name || 'Explorer').slice(0, 16)); getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer)); appendChat('', `${MP.remoteNames.get(conn.peer)} انضم إلى الغرفة`, true); }
-        else if (msg.type === 'seed1' && typeof msg.seed === 'number') { buildBathroomMaze(msg.seed); if (playing) playerPos.copy(spawnPos); }
+
+        if (msg.type === 'hello') {
+          MP.remoteNames.set(conn.peer, (msg.name || 'Explorer').slice(0, 16));
+          getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
+          appendChat('', `${MP.remoteNames.get(conn.peer)} انضم إلى الغرفة`, true);
+        }
+        else if (msg.type === 'seed1' && typeof msg.seed === 'number') {
+          if (!MP.isHost) {
+            buildBathroomMaze(msg.seed);
+            if (playing) playerPos.copy(spawnPos);
+          }
+        }
         else if (msg.type === 'pos') {
+          if (!Number.isFinite(msg.x) || !Number.isFinite(msg.z)) return;
+          MP.remoteHidden.set(conn.peer, !!msg.hidden);
           const m = getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
           const moved = Math.hypot(msg.x - m.userData.lastX, msg.z - m.userData.lastZ) > 0.015;
-          const targetYaw = msg.yaw || 0;
+          const targetYaw = Number.isFinite(msg.yaw) ? msg.yaw : 0;
           const yawDiff = Math.atan2(Math.sin(targetYaw - m.userData.lastYaw), Math.cos(targetYaw - m.userData.lastYaw));
-          m.position.set(msg.x, 0, msg.z); m.rotation.y = targetYaw;
+          m.position.set(msg.x, 0, msg.z);
+          m.visible = !msg.hidden;
+          m.rotation.y = targetYaw;
           if (m.userData.headPivot) {
             m.userData.headYaw = THREE.MathUtils.lerp(m.userData.headYaw, Math.max(-0.55, Math.min(0.55, yawDiff * 2.2)), 0.25);
             m.userData.headPivot.rotation.y = m.userData.headYaw;
             m.userData.headPivot.rotation.x = Math.max(-0.65, Math.min(0.65, msg.pitch || 0)) + (moved ? Math.sin(m.userData.walk * 2) * 0.05 : 0);
           }
-          if (moved) { m.userData.walk += 0.28; const sw = Math.sin(m.userData.walk) * 0.55; m.userData.lArm.rotation.x = sw; m.userData.rArm.rotation.x = -sw; m.userData.lLeg.rotation.x = -sw; m.userData.rLeg.rotation.x = sw; }
-          else { m.userData.idle += 0.05; const breath = Math.sin(m.userData.idle) * 0.018; if (m.userData.torsoM) m.userData.torsoM.scale.set(1 + breath, 1 - breath * 0.5, 1 + breath); if (m.userData.headPivot) m.userData.headPivot.position.y = 1.54 + breath * 0.7; m.userData.lArm.rotation.x *= 0.85; m.userData.rArm.rotation.x *= 0.85; m.userData.lLeg.rotation.x *= 0.85; m.userData.rLeg.rotation.x *= 0.85; }
+          if (moved) {
+            m.userData.walk += 0.28;
+            const sw = Math.sin(m.userData.walk) * 0.55;
+            m.userData.lArm.rotation.x = sw; m.userData.rArm.rotation.x = -sw;
+            m.userData.lLeg.rotation.x = -sw; m.userData.rLeg.rotation.x = sw;
+          } else {
+            m.userData.idle += 0.05;
+            const breath = Math.sin(m.userData.idle) * 0.018;
+            if (m.userData.torsoM) m.userData.torsoM.scale.set(1 + breath, 1 - breath * 0.5, 1 + breath);
+            if (m.userData.headPivot) m.userData.headPivot.position.y = 1.54 + breath * 0.7;
+            m.userData.lArm.rotation.x *= 0.85; m.userData.rArm.rotation.x *= 0.85;
+            m.userData.lLeg.rotation.x *= 0.85; m.userData.rLeg.rotation.x *= 0.85;
+          }
           m.userData.lastX = msg.x; m.userData.lastZ = msg.z; m.userData.lastYaw = targetYaw;
-        } else if (msg.type === 'monster') { monsterState = msg.state; monster.visible = msg.state === 'circling'; document.getElementById('alert-box').style.display = msg.state === 'circling' ? 'block' : 'none'; if (msg.state === 'circling') { circleTimer = 7.5; graceTimer = 0.9; } }
-        else if (msg.type === 'mimic_kill') { setMimicDisguise(msg.victim || 'Explorer'); showToast(`⚠️ المتنكر قتل ${msg.victim || 'لاعباً'} واتخذ شكله!`); }
-        else if (msg.type === 'mic_state') { const cur = voiceMonitors.get(conn.peer) || { micOn: false, speaking: false }; voiceMonitors.set(conn.peer, { ...cur, micOn: !!msg.micOn, speaking: !!msg.speaking }); }
-        else if (msg.type === 'chat') appendChat(msg.name || 'لاعب', msg.text.slice(0, 160));
+
+          // PeerJS يستخدم اتصالاً نجمياً: المضيف يعيد إرسال مواقع اللاعبين للغرفة كلها.
+          if (MP.isHost) {
+            MP.conns.forEach(other => {
+              if (other.open && other.peer !== conn.peer) other.send({
+                type: 'pos_relay', id: conn.peer, name: MP.remoteNames.get(conn.peer) || 'Explorer', ...msg
+              });
+            });
+          }
+        }
+        else if (msg.type === 'pos_relay') {
+          if (MP.isHost || !msg.id || !Number.isFinite(msg.x) || !Number.isFinite(msg.z)) return;
+          MP.remoteHidden.set(msg.id, !!msg.hidden);
+          const m = getOrCreateRemoteMesh(msg.id, msg.name || 'Explorer');
+          MP.remoteNames.set(msg.id, msg.name || 'Explorer');
+          m.position.set(msg.x, 0, msg.z); m.visible = !msg.hidden; m.rotation.y = Number.isFinite(msg.yaw) ? msg.yaw : 0;
+          m.userData.lastX = msg.x; m.userData.lastZ = msg.z; m.userData.lastYaw = m.rotation.y;
+        }
+        else if (msg.type === 'world') {
+          if (!MP.isHost && msg.mimic) {
+            mimicState.pos.set(msg.mimic.x, 0, msg.mimic.z);
+            mimicState.active = msg.mimic.active !== false;
+            if (msg.mimic.disguisedAs) {
+              if (mimicState.disguisedAs !== msg.mimic.disguisedAs) setMimicDisguise(msg.mimic.disguisedAs);
+            } else if (mimicState.disguisedAs) {
+              setMimicDisguise(null);
+            }
+            const activeMesh = mimicState.disguiseMesh || mimicState.whiteMesh;
+            activeMesh.position.set(mimicState.pos.x, 0, mimicState.pos.z);
+            activeMesh.visible = mimicState.active || !!mimicState.disguiseMesh;
+            activeMesh.lookAt(playerPos.x, 0, playerPos.z);
+          }
+          if (msg.killed && MP.peer && msg.killed === MP.peer.id && playing) {
+            mimicState.active = false;
+            triggerLose('المتنكر الأبيض أمسك بك واتخذ شكلك!');
+          }
+        }
+        else if (msg.type === 'monster') {
+          monsterState = msg.state;
+          monster.visible = msg.state === 'circling';
+          document.getElementById('alert-box').style.display = msg.state === 'circling' ? 'block' : 'none';
+          if (msg.state === 'circling') { circleTimer = 7.5; graceTimer = 0.9; }
+        }
+        else if (msg.type === 'mimic_kill') {
+          setMimicDisguise(msg.victim || 'Explorer');
+          showToast(`⚠️ المتنكر قتل ${msg.victim || 'لاعباً'} واتخذ شكله!`);
+        }
+        else if (msg.type === 'mic_state') {
+          const cur = voiceMonitors.get(conn.peer) || { micOn: false, speaking: false };
+          voiceMonitors.set(conn.peer, { ...cur, micOn: !!msg.micOn, speaking: !!msg.speaking });
+        }
+        else if (msg.type === 'chat') {
+          appendChat(msg.name || 'لاعب', String(msg.text || '').slice(0, 160));
+          if (MP.isHost) MP.conns.forEach(other => { if (other.open && other.peer !== conn.peer) other.send(msg); });
+        }
         else if (msg.type === 'bye') handlePlayerLeft(conn.peer);
       });
-      conn.on('close', () => { MP.conns = MP.conns.filter(c => c !== conn); handlePlayerLeft(conn.peer); mpStatusEl.textContent = MP.conns.length ? `متصل (${MP.conns.length})` : 'غير متصل'; });
-      conn.on('error', () => { MP.conns = MP.conns.filter(c => c !== conn); handlePlayerLeft(conn.peer); });
+
+      conn.on('close', () => {
+        MP.conns = MP.conns.filter(c => c !== conn);
+        handlePlayerLeft(conn.peer);
+        MP.remoteHidden.delete(conn.peer);
+        mpStatusEl.textContent = MP.conns.length ? `متصل (${MP.conns.length})` : 'غير متصل';
+      });
+      conn.on('error', () => {
+        MP.conns = MP.conns.filter(c => c !== conn);
+        handlePlayerLeft(conn.peer);
+        MP.remoteHidden.delete(conn.peer);
+      });
     }
 
     function initPeer(customId) {
@@ -436,7 +656,7 @@
       MP.peer.on('error', err => { mpStatusEl.textContent = `خطأ: ${err.type || 'P2P'}`; });
     }
 
-    document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); });
+    document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; buildBathroomMaze(currentMazeSeed); initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); showToast('أنت المضيف؛ ستتم مشاركة المتاهة والوحش مع الجميع.'); });
     document.getElementById('mp-solo').addEventListener('click', () => {
       MP.isHost = true; MP.conns.forEach(c => { try { c.close(); } catch (_) {} }); MP.conns = []; MP.remoteMeshes.forEach((m, id) => removeRemoteMesh(id)); MP.remoteNames.clear(); voiceSpatial.clear();
       if (MP.peer) { MP.peer.destroy(); MP.peer = null; }
@@ -465,7 +685,25 @@
     document.getElementById('chat-send').addEventListener('click', sendChat);
     document.getElementById('chat-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); });
     window.addEventListener('beforeunload', () => { MP.conns.forEach(c => { try { if (c.open) c.send({ type: 'bye' }); } catch (_) {} }); });
-    setInterval(() => { if (!playing || !MP.conns.length || inLocker) return; MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch }); }); }, 80);
+    setInterval(() => {
+      if (!playing || !MP.conns.length) return;
+      const packet = { type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch, hidden: inLocker };
+      MP.conns.forEach(c => { if (c.open) c.send(packet); });
+
+      // المضيف وحده يرسل حالة الوحش المشتركة؛ لا توجد نسخ مستقلة منه عند الضيوف.
+      if (MP.isHost) {
+        const worldPacket = {
+          type: 'world',
+          mimic: {
+            x: mimicState.pos.x,
+            z: mimicState.pos.z,
+            active: mimicState.active,
+            disguisedAs: mimicState.disguisedAs
+          }
+        };
+        MP.conns.forEach(c => { if (c.open) c.send(worldPacket); });
+      }
+    }, 80);
 
     function playSplash() { if (!audioCtx) return; const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.12), buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.exp(-i/(len*0.35)); const s = audioCtx.createBufferSource(); s.buffer = buf; const g = audioCtx.createGain(); g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.12); s.connect(g); g.connect(audioCtx.destination); s.start(now); }
     function playMonsterRoar() { if (!audioCtx) return; const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(42, now+1.5); g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now+1.55); o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+1.6); }
@@ -479,7 +717,7 @@
       if (regenSeed && (!MP.conns.length || MP.isHost)) { currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; MP.conns.forEach(c => { if (c.open) c.send({ type: 'seed1', seed: currentMazeSeed }); }); }
       buildBathroomMaze(currentMazeSeed);
       playerPos.copy(spawnPos); yaw = -Math.PI / 2; pitch = 0; inLocker = false;
-      mimicState.pos.set(exitPos.x, 0, exitPos.z); setMimicDisguise(null);
+      mimicState.pos.set(exitPos.x, 0, exitPos.z); mimicState.active = true; setMimicDisguise(null);
       monsterState = 'hidden'; monster.visible = false;
       document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'none'; document.getElementById('start-screen').style.display = 'none'; document.getElementById('end-screen').style.display = 'none';
       if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) mobileControls.style.display = 'block';
@@ -509,21 +747,71 @@
 
     function updateMimic(dt, now) {
       if (!playing || !mimicState.active) return;
-      const toTarget = new THREE.Vector3(playerPos.x - mimicState.pos.x, 0, playerPos.z - mimicState.pos.z);
-      const dist = toTarget.length();
-      if (dist > 0.3 && !inLocker) {
-        toTarget.normalize();
-        const stepX = mimicState.pos.x + toTarget.x * mimicState.speed * dt, stepZ = mimicState.pos.z + toTarget.z * mimicState.speed * dt;
+
+      // الضيوف لا يحسبون حركة الوحش؛ يستقبلون موقعه من المضيف.
+      if (!MP.isHost) {
+        const remoteMesh = mimicState.disguiseMesh || mimicState.whiteMesh;
+        remoteMesh.position.set(mimicState.pos.x, 0, mimicState.pos.z);
+        remoteMesh.lookAt(playerPos.x, 0, playerPos.z);
+        return;
+      }
+
+      // بناء قائمة كل اللاعبين الأحياء وغير المختبئين.
+      const targets = [];
+      if (!inLocker && playing) {
+        targets.push({ id: MP.peer?.id || 'HOST', name: getMyName(), x: playerPos.x, z: playerPos.z, local: true });
+      }
+      MP.remoteMeshes.forEach((mesh, id) => {
+        if (MP.remoteHidden.get(id)) return;
+        targets.push({ id, name: MP.remoteNames.get(id) || 'Explorer', x: mesh.position.x, z: mesh.position.z, local: false });
+      });
+      if (!targets.length) return;
+
+      // اختيار أقرب لاعب، مع إعادة اختيار الهدف باستمرار.
+      let target = null;
+      let nearestDistance = Infinity;
+      for (const p of targets) {
+        const d = Math.hypot(p.x - mimicState.pos.x, p.z - mimicState.pos.z);
+        if (d < nearestDistance) { nearestDistance = d; target = p; }
+      }
+      if (!target) return;
+
+      const dx = target.x - mimicState.pos.x;
+      const dz = target.z - mimicState.pos.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist > 0.3) {
+        const nx = dx / dist, nz = dz / dist;
+        const stepX = mimicState.pos.x + nx * mimicState.speed * dt;
+        const stepZ = mimicState.pos.z + nz * mimicState.speed * dt;
         const hitsLocker = lockers.some(l => Math.hypot(stepX - l.x, stepZ - l.z) < 1.15);
         if (!hitsLocker && !isWall(stepX, mimicState.pos.z)) mimicState.pos.x = stepX;
         if (!hitsLocker && !isWall(mimicState.pos.x, stepZ)) mimicState.pos.z = stepZ;
       }
+
       const activeMesh = mimicState.disguiseMesh || mimicState.whiteMesh;
-      activeMesh.position.set(mimicState.pos.x, 0, mimicState.pos.z); activeMesh.lookAt(playerPos.x, 0, playerPos.z);
-      if (!mimicState.disguiseMesh) mimicState.whiteMesh.userData.head.rotation.x = Math.sin(now * 0.012) * 0.25;
-      if (!inLocker && dist < 1.25) {
-        const victim = getMyName(); MP.conns.forEach(c => { if (c.open) c.send({ type: 'mimic_kill', victim }); });
-        setMimicDisguise(victim); triggerLose('قتلك المتنكر الأبيض واتخذ شكلك!');
+      activeMesh.position.set(mimicState.pos.x, 0, mimicState.pos.z);
+      activeMesh.lookAt(target.x, 0, target.z);
+      if (!mimicState.disguiseMesh) {
+        const creature = mimicState.whiteMesh.userData;
+        creature.head.rotation.x = -0.08 + Math.sin(now * 0.004) * 0.10;
+        creature.jaw.rotation.x = 0.08 + (0.5 + 0.5 * Math.sin(now * 0.009)) * 0.42;
+        creature.arms[0].rotation.z = -0.17 + Math.sin(now * 0.006) * 0.09;
+        creature.arms[1].rotation.z = 0.17 - Math.sin(now * 0.006) * 0.09;
+      }
+
+      // عند الإمساك بلاعب، يعلن المضيف النتيجة لكل الغرفة.
+      if (dist < 1.25) {
+        const victimName = target.name;
+        mimicState.active = false;
+        setMimicDisguise(victimName);
+        const result = {
+          type: 'world',
+          mimic: { x: mimicState.pos.x, z: mimicState.pos.z, active: false, disguisedAs: victimName },
+          killed: target.local ? null : target.id
+        };
+        MP.conns.forEach(c => { if (c.open) c.send(result); });
+        if (target.local) triggerLose('قتلك المتنكر الأبيض واتخذ شكلك!');
+        else showToast(`⚠️ المتنكر أمسك باللاعب ${victimName}!`);
       }
     }
 
