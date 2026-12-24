@@ -268,7 +268,7 @@
     const eR = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat); eR.position.set(0.1, 0.08, 0.21);
     entityHead.add(skull, jaw, eL, eR); entity.add(torso, armL, armR, legL, legR, entityHead); entity.visible = false; scene.add(entity);
 
-    // ======= Backrooms Explorer Character (أمام -Z، ظهر +Z) =======
+    // ======= Backrooms Explorer Character + Animated Head =======
     function createExplorerMesh(labelText = 'Explorer') {
       const g = new THREE.Group();
       const suitMat = new THREE.MeshLambertMaterial({ color: 0xd4b838 });
@@ -278,17 +278,19 @@
       const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
 
       const torsoM = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.32), suitMat); torsoM.position.y = 1.14;
-      const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.73, 0.35), trimMat); strapL.position.set(-0.18, 1.14, 0);
-      const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.73, 0.35), trimMat); strapR.position.set(0.18, 1.14, 0);
+      const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.73, 0.35), trimMat); strapL.position.set(-0.18, 1.14, 0.01);
+      const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.73, 0.35), trimMat); strapR.position.set(0.18, 1.14, 0.01);
+
       const pack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.54, 0.22), packMat); pack.position.set(0, 1.2, 0.26);
       const canister = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.44, 8), trimMat); canister.position.set(0.26, 1.2, 0.25);
 
-      const headGroup = new THREE.Group(); headGroup.position.set(0, 1.76, 0);
-      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), suitMat);
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.07), visorMat); visor.position.set(0, 0.02, -0.19);
-      headGroup.add(helmet, visor);
+      const headPivot = new THREE.Group(); headPivot.position.set(0, 1.54, 0);
+      const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.12, 8), trimMat); neckM.position.y = 0.05;
+      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), suitMat); helmet.position.y = 0.26;
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.07), visorMat); visor.position.set(0, 0.27, -0.19);
+      const lampM = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.1), lampMat); lampM.position.set(0.23, 0.26, -0.12);
+      headPivot.add(neckM, helmet, visor, lampM);
 
-      const shoulderLamp = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.1, 0.12), lampMat); shoulderLamp.position.set(0.28, 1.32, -0.16);
       const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.17), suitMat); lArm.position.set(-0.39, 1.14, 0);
       const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.17), suitMat); rArm.position.set(0.39, 1.14, 0);
       const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.78, 0.22), trimMat); lLeg.position.set(-0.16, 0.39, 0);
@@ -296,10 +298,10 @@
 
       const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const ctx = cv.getContext('2d');
       ctx.fillStyle = 'rgba(0,0,0,0.68)'; ctx.fillRect(0, 8, 256, 48); ctx.fillStyle = '#f5df78'; ctx.font = 'bold 28px Tahoma'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(labelText.slice(0, 14), 128, 32);
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); sprite.position.set(0, 2.28, 0); sprite.scale.set(1.6, 0.4, 1);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); sprite.position.set(0, 2.34, 0); sprite.scale.set(1.6, 0.4, 1);
 
-      g.add(torsoM, strapL, strapR, pack, canister, headGroup, shoulderLamp, lArm, rArm, lLeg, rLeg, sprite);
-      g.userData = { headGroup, lArm, rArm, lLeg, rLeg, walk: 0, lastX: 0, lastZ: 0 };
+      g.add(torsoM, strapL, strapR, pack, canister, headPivot, lArm, rArm, lLeg, rLeg, sprite);
+      g.userData = { headPivot, torsoM, lArm, rArm, lLeg, rLeg, walk: 0, idle: Math.random() * 6, headYaw: 0, lastX: 0, lastZ: 0, lastYaw: 0 };
       return g;
     }
 
@@ -309,14 +311,19 @@
     function showToast(t) { toastEl.textContent = t; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3600); }
     function appendChat(sender, text, isSys = false) { const d = document.createElement('div'); if (isSys) { d.className = 'chat-sys'; d.textContent = `• ${text}`; } else { d.innerHTML = `<b style="color:#f5df78;">${sender}:</b> <span>${text.replace(/</g, '&lt;')}</span>`; } chatMessagesEl.appendChild(d); chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight; }
     function getMyName() { return (document.getElementById('mp-name').value || 'Explorer').trim().slice(0, 16); }
+
+    function removeRemoteMesh(id) { const old = MP.remoteMeshes.get(id); if (old) { scene.remove(old); MP.remoteMeshes.delete(id); } }
     function getOrCreateRemoteMesh(id, name) { if (MP.remoteMeshes.has(id)) return MP.remoteMeshes.get(id); const m = createExplorerMesh(name || id.slice(0, 8)); scene.add(m); MP.remoteMeshes.set(id, m); return m; }
-    function handlePlayerLeft(id) { const name = MP.remoteNames.get(id) || id; MP.remoteNames.delete(id); const m = MP.remoteMeshes.get(id); if (m) { scene.remove(m); MP.remoteMeshes.delete(id); } const msg = `${name} خرج من اللعبة`; showToast(msg); appendChat('', msg, true); }
+    function handlePlayerLeft(id) { const name = MP.remoteNames.get(id) || id; MP.remoteNames.delete(id); removeRemoteMesh(id); const msg = `${name} خرج من اللعبة`; showToast(msg); appendChat('', msg, true); }
     function attachAudioStream(stream) { const a = document.createElement('audio'); a.srcObject = stream; a.autoplay = true; a.playsInline = true; a.style.display = 'none'; document.body.appendChild(a); }
     function callPeerWithMic(id) { if (!MP.peer || !MP.localStream) return; const call = MP.peer.call(id, MP.localStream); if (call) { call.on('stream', attachAudioStream); MP.calls.push(call); } }
 
     function bindConn(conn) {
+      removeRemoteMesh(conn.peer);
       conn.on('open', () => {
-        if (!MP.conns.includes(conn)) MP.conns.push(conn); mpStatusEl.textContent = `متصل (${MP.conns.length})`;
+        MP.conns = MP.conns.filter(c => c.peer !== conn.peer && c.open);
+        if (!MP.conns.includes(conn)) MP.conns.push(conn);
+        mpStatusEl.textContent = `متصل (${MP.conns.length})`;
         conn.send({ type: 'hello', name: getMyName() });
         if (MP.isHost && backroomsGroup) conn.send({ type: 'seed', seed: currentMazeSeed });
         if (MP.micOn && MP.localStream) callPeerWithMic(conn.peer);
@@ -328,11 +335,29 @@
         else if (msg.type === 'pos' && typeof msg.x === 'number') {
           const m = getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
           const moved = Math.hypot(msg.x - m.userData.lastX, msg.z - m.userData.lastZ) > 0.015;
+          const targetYaw = msg.yaw || 0;
+          const yawDiff = Math.atan2(Math.sin(targetYaw - m.userData.lastYaw), Math.cos(targetYaw - m.userData.lastYaw));
           m.position.set(msg.x, 0, msg.z);
-          m.rotation.y = msg.yaw || 0;
-          if (m.userData.headGroup) m.userData.headGroup.rotation.x = Math.max(-0.85, Math.min(0.85, msg.pitch || 0));
-          if (moved) { m.userData.walk += 0.28; const sw = Math.sin(m.userData.walk)*0.55; m.userData.lArm.rotation.x = sw; m.userData.rArm.rotation.x = -sw; m.userData.lLeg.rotation.x = -sw; m.userData.rLeg.rotation.x = sw; }
-          m.userData.lastX = msg.x; m.userData.lastZ = msg.z;
+          m.rotation.y = targetYaw;
+          if (m.userData.headPivot) {
+            m.userData.headYaw = THREE.MathUtils.lerp(m.userData.headYaw, Math.max(-0.55, Math.min(0.55, yawDiff * 2.2)), 0.25);
+            m.userData.headPivot.rotation.y = m.userData.headYaw;
+            m.userData.headPivot.rotation.x = Math.max(-0.65, Math.min(0.65, msg.pitch || 0)) + (moved ? Math.sin(m.userData.walk * 2) * 0.05 : 0);
+          }
+          if (moved) {
+            m.userData.walk += 0.28;
+            const sw = Math.sin(m.userData.walk) * 0.55;
+            m.userData.lArm.rotation.x = sw; m.userData.rArm.rotation.x = -sw;
+            m.userData.lLeg.rotation.x = -sw; m.userData.rLeg.rotation.x = sw;
+          } else {
+            m.userData.idle += 0.05;
+            const breath = Math.sin(m.userData.idle) * 0.018;
+            if (m.userData.torsoM) m.userData.torsoM.scale.set(1 + breath, 1 - breath * 0.5, 1 + breath);
+            if (m.userData.headPivot) m.userData.headPivot.position.y = 1.54 + breath * 0.7;
+            m.userData.lArm.rotation.x *= 0.85; m.userData.rArm.rotation.x *= 0.85;
+            m.userData.lLeg.rotation.x *= 0.85; m.userData.rLeg.rotation.x *= 0.85;
+          }
+          m.userData.lastX = msg.x; m.userData.lastZ = msg.z; m.userData.lastYaw = targetYaw;
         } else if (msg.type === 'chat') appendChat(msg.name || 'لاعب', msg.text.slice(0, 160));
         else if (msg.type === 'bye') handlePlayerLeft(conn.peer);
       });
