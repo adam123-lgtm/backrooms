@@ -5,129 +5,100 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Backrooms - Level 1 (متاهة الحمّام)</title>
   <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-      touch-action: none;
-    }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%;
-      overflow: hidden; background: #061318;
-      font-family: 'Courier New', 'Segoe UI', Tahoma, sans-serif;
-      color: #d7f3f7;
-    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #061318; font-family: 'Courier New', 'Segoe UI', Tahoma, sans-serif; color: #d7f3f7; }
     canvas { display: block; width: 100%; height: 100%; filter: contrast(1.06) saturate(1.05); }
 
-    #vhs-overlay {
-      position: fixed; inset: 0; pointer-events: none; z-index: 6;
-      background:
-        repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 4px),
-        radial-gradient(circle, transparent 58%, rgba(0, 12, 18, 0.65) 100%);
+    #mp-bar {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 80;
+      background: rgba(8, 24, 30, 0.92); border: 1px solid rgba(122, 229, 245, 0.45);
+      padding: 6px 10px; border-radius: 10px; display: flex; gap: 6px; align-items: center;
+      flex-wrap: wrap; max-width: 97vw; font-size: 0.78rem; font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+    #mp-bar button, #mp-bar input {
+      background: #0e2c36; color: #9beeff; border: 1px solid rgba(122, 229, 245, 0.45);
+      border-radius: 6px; padding: 4px 8px; font-size: 0.78rem; outline: none;
+    }
+    #mp-bar button { cursor: pointer; font-weight: bold; }
+    #mp-bar button.active-mic { background: #37a85d; color: #051409; border-color: #6eff9d; }
+    #mp-bar input { width: 105px; user-select: text; -webkit-user-select: text; }
+
+    #chat-box {
+      position: fixed; bottom: 14px; right: 14px; width: min(310px, 86vw); z-index: 75;
+      background: rgba(7, 22, 28, 0.88); border: 1px solid rgba(122, 229, 245, 0.35);
+      border-radius: 10px; padding: 8px; font-family: 'Segoe UI', Tahoma, sans-serif;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    #chat-messages { max-height: 135px; overflow-y: auto; touch-action: pan-y; font-size: 0.78rem; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
+    .chat-sys { color: #ff9d76; font-weight: bold; }
+    .chat-row { display: flex; gap: 6px; }
+    #chat-input { flex: 1; background: #0c252e; color: #d7f7ff; border: 1px solid rgba(122, 229, 245, 0.35); border-radius: 6px; padding: 5px 8px; font-size: 0.8rem; user-select: text; -webkit-user-select: text; outline: none; }
+    #chat-send { background: #48c9d9; color: #05161a; border: none; border-radius: 6px; padding: 5px 10px; font-weight: bold; cursor: pointer; }
+
+    #mp-toast {
+      position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 85;
+      background: rgba(120, 20, 20, 0.92); border: 1px solid #ff7676; color: #fff;
+      padding: 7px 16px; border-radius: 8px; font-size: 0.86rem; display: none; font-family: 'Segoe UI', Tahoma, sans-serif;
     }
 
-    #hud {
-      position: fixed; inset: 14px; pointer-events: none; z-index: 12;
-      font-size: 0.9rem; text-shadow: 0 0 6px rgba(130, 230, 255, 0.45);
-    }
-    #rec { position: absolute; top: 0; right: 0; display: flex; align-items: center; gap: 6px; font-weight: bold; }
+    #vhs-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 6; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.08) 0px, rgba(0,0,0,0.08) 1px, transparent 1px, transparent 4px), radial-gradient(circle, transparent 58%, rgba(0, 12, 18, 0.65) 100%); }
+    #hud { position: fixed; inset: 14px; pointer-events: none; z-index: 12; font-size: 0.9rem; text-shadow: 0 0 6px rgba(130, 230, 255, 0.45); }
+    #rec { position: absolute; top: 44px; right: 0; display: flex; align-items: center; gap: 6px; font-weight: bold; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: #ff2a2a; animation: blink 1s infinite; }
     @keyframes blink { 0%,49%{opacity:1;} 50%,100%{opacity:0.2;} }
-    #level-tag { position: absolute; top: 0; left: 0; font-size: 0.85rem; }
-
-    #alert-box {
-      position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
-      padding: 10px 22px; border-radius: 10px;
-      font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 1.05rem; font-weight: bold;
-      z-index: 25; display: none; text-align: center;
-      background: rgba(80, 0, 0, 0.82); border: 2px solid #ff4040; color: #ffdede;
-      box-shadow: 0 0 24px rgba(255, 0, 0, 0.45);
-    }
-
-    #crosshair {
-      position: fixed; top: 50%; left: 50%; width: 5px; height: 5px;
-      background: rgba(200, 245, 255, 0.55); border-radius: 50%;
-      transform: translate(-50%, -50%); pointer-events: none; z-index: 5;
-    }
-
-    .overlay {
-      position: fixed; inset: 0; background: rgba(4, 14, 18, 0.92);
-      display: flex; align-items: center; justify-content: center;
-      text-align: center; padding: 20px; z-index: 50;
-      font-family: 'Segoe UI', Tahoma, sans-serif;
-    }
-    .card {
-      background: rgba(10, 28, 36, 0.95);
-      border: 1px solid rgba(110, 220, 240, 0.35);
-      border-radius: 14px; padding: 24px; max-width: 420px; width: 100%;
-    }
+    #level-tag { position: absolute; top: 44px; left: 0; font-size: 0.85rem; }
+    #alert-box { position: fixed; top: 96px; left: 50%; transform: translateX(-50%); padding: 10px 22px; border-radius: 10px; font-family: 'Segoe UI', Tahoma, sans-serif; font-size: 1.05rem; font-weight: bold; z-index: 25; display: none; text-align: center; background: rgba(80, 0, 0, 0.82); border: 2px solid #ff4040; color: #ffdede; }
+    #crosshair { position: fixed; top: 50%; left: 50%; width: 5px; height: 5px; background: rgba(200, 245, 255, 0.55); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
+    .overlay { position: fixed; inset: 0; background: rgba(4, 14, 18, 0.92); display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; z-index: 50; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    .card { background: rgba(10, 28, 36, 0.95); border: 1px solid rgba(110, 220, 240, 0.35); border-radius: 14px; padding: 24px; max-width: 420px; width: 100%; }
     .card h1 { color: #7ae5f5; margin: 0 0 8px; }
     .card p { color: #c7e6ec; line-height: 1.7; margin: 0 0 20px; }
-    .btn {
-      background: #48c9d9; color: #05161a; border: none; padding: 13px 26px;
-      font-size: 1.02rem; font-weight: bold; border-radius: 10px; cursor: pointer; width: 100%;
-    }
-    .btn-secondary {
-      background: transparent; color: #7ae5f5; border: 1px solid rgba(122, 229, 245, 0.45);
-      margin-top: 10px; padding: 10px; font-size: 0.9rem;
-    }
-
-    #jumpscare {
-      position: fixed; inset: 0; background: #1c0000;
-      z-index: 100; display: none; align-items: center; justify-content: center;
-      animation: strobe 0.08s infinite alternate;
-    }
+    .btn { background: #48c9d9; color: #05161a; border: none; padding: 13px 26px; font-size: 1.02rem; font-weight: bold; border-radius: 10px; cursor: pointer; width: 100%; }
+    .btn-secondary { background: transparent; color: #7ae5f5; border: 1px solid rgba(122, 229, 245, 0.45); margin-top: 10px; padding: 10px; font-size: 0.9rem; }
+    #jumpscare { position: fixed; inset: 0; background: #1c0000; z-index: 100; display: none; align-items: center; justify-content: center; animation: strobe 0.08s infinite alternate; }
     @keyframes strobe { 0%{background:#1a0000;} 100%{background:#5a0000;} }
-    .big-head {
-      width: 290px; height: 320px; background: #0a0a0c; border-radius: 50%;
-      position: relative; box-shadow: 0 0 110px #ff0000;
-      animation: shake 0.04s infinite alternate;
-    }
-    .big-eye {
-      position: absolute; top: 90px; width: 70px; height: 70px;
-      background: #fff; border-radius: 50%; box-shadow: 0 0 28px #ff0000;
-    }
-    .big-eye::after {
-      content: ''; position: absolute; top: 26px; left: 26px;
-      width: 18px; height: 18px; background: #000; border-radius: 50%;
-    }
+    .big-head { width: 290px; height: 320px; background: #0a0a0c; border-radius: 50%; position: relative; box-shadow: 0 0 110px #ff0000; animation: shake 0.04s infinite alternate; }
+    .big-eye { position: absolute; top: 90px; width: 70px; height: 70px; background: #fff; border-radius: 50%; box-shadow: 0 0 28px #ff0000; }
+    .big-eye::after { content: ''; position: absolute; top: 26px; left: 26px; width: 18px; height: 18px; background: #000; border-radius: 50%; }
     .big-eye.l { left: 42px; } .big-eye.r { right: 42px; }
-    .big-mouth {
-      position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%);
-      width: 130px; height: 76px; background: #220000; border: 4px solid #ff2020; border-radius: 40%;
-    }
-    @keyframes shake {
-      from { transform: translate(-16px, 10px) scale(1.1); }
-      to { transform: translate(16px, -10px) scale(1.25); }
-    }
-
+    .big-mouth { position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%); width: 130px; height: 76px; background: #220000; border: 4px solid #ff2020; border-radius: 40%; }
+    @keyframes shake { from{transform:translate(-16px,10px) scale(1.1);} to{transform:translate(16px,-10px) scale(1.25);} }
     #mobile-controls { position: fixed; inset: 0; pointer-events: none; z-index: 20; display: none; }
-    #joystick-zone {
-      position: absolute; bottom: 26px; left: 26px; width: 120px; height: 120px; border-radius: 50%;
-      background: rgba(122, 229, 245, 0.16); border: 2px solid rgba(122, 229, 245, 0.5);
-      pointer-events: auto; display: flex; align-items: center; justify-content: center;
-    }
+    #joystick-zone { position: absolute; bottom: 26px; left: 26px; width: 120px; height: 120px; border-radius: 50%; background: rgba(122, 229, 245, 0.16); border: 2px solid rgba(122, 229, 245, 0.5); pointer-events: auto; display: flex; align-items: center; justify-content: center; }
     #joystick-knob { width: 48px; height: 48px; border-radius: 50%; background: rgba(122, 229, 245, 0.85); }
     #look-zone { position: absolute; top: 0; right: 0; width: 55%; height: 100%; pointer-events: auto; }
   </style>
 </head>
 <body>
 
+  <div id="mp-bar">
+    <input id="mp-name" type="text" placeholder="اسمك" value="Explorer" style="width:82px;" />
+    <button id="mp-host" type="button">إنشاء غرفة</button>
+    <input id="mp-join-id" type="text" placeholder="رمز الغرفة" />
+    <button id="mp-join" type="button">دخول</button>
+    <button id="mp-mic" type="button">🎤 مايك: مطفأ</button>
+    <span id="mp-status">غير متصل</span>
+  </div>
+
+  <div id="mp-toast"></div>
+
+  <div id="chat-box">
+    <div id="chat-messages"></div>
+    <div class="chat-row">
+      <input id="chat-input" type="text" placeholder="اكتب رسالة للشات..." maxlength="160" />
+      <button id="chat-send" type="button">إرسال</button>
+    </div>
+  </div>
+
   <div id="vhs-overlay"></div>
   <div id="crosshair"></div>
-  <div id="hud">
-    <div id="rec"><span class="dot"></span> REC</div>
-    <div id="level-tag">LEVEL 1 • BATHROOM MAZE (POOLROOMS)</div>
-  </div>
+  <div id="hud"><div id="rec"><span class="dot"></span> REC</div><div id="level-tag">LEVEL 1 • BATHROOM MAZE</div></div>
   <div id="alert-box">⚠️ لا تتحرك! الوحش يدور حولك!</div>
 
   <div id="start-screen" class="overlay">
     <div class="card">
       <h1>LEVEL 1 - متاهة الحمّام</h1>
-      <p>
-        لقد وصلت إلى متاهات الحمّام المغمور بالماء...<br>
-        ابحث عن باب <b>EXIT</b>، وإذا اقتربت من <b>المرآة</b> وخرج الوحش ذو العنق الطويل، <b>توقف تماماً ولا تتحرك</b> حتى يرحل!
-      </p>
+      <p>ابحث عن باب <b>EXIT</b>، وإذا خرج الوحش ذو العنق الطويل من المرآة، <b>توقف تماماً ولا تتحرك</b> حتى يرحل!</p>
       <button id="start-btn" class="btn">ابدأ المتاهة</button>
     </div>
   </div>
@@ -141,397 +112,260 @@
     </div>
   </div>
 
-  <div id="jumpscare">
-    <div class="big-head">
-      <div class="big-eye l"></div>
-      <div class="big-eye r"></div>
-      <div class="big-mouth"></div>
-    </div>
-  </div>
-
-  <div id="mobile-controls">
-    <div id="look-zone"></div>
-    <div id="joystick-zone"><div id="joystick-knob"></div></div>
-  </div>
+  <div id="jumpscare"><div class="big-head"><div class="big-eye l"></div><div class="big-eye r"></div><div class="big-mouth"></div></div></div>
+  <div id="mobile-controls"><div id="look-zone"></div><div id="joystick-zone"><div id="joystick-knob"></div></div></div>
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <script>
     const GRID = 13, CELL = 4.5, WALL_H = 4.0;
-    let MAP = [], mazeGroup = null;
-    const spawnPos = new THREE.Vector3(CELL, 1.65, CELL);
-    const exitPos = new THREE.Vector3(0, 1.4, 0);
-    const mirrorPos = new THREE.Vector3(0, 2.0, 0);
+    let MAP = [], mazeGroup = null, waterMesh = null;
+    const spawnPos = new THREE.Vector3(CELL, 1.65, CELL), exitPos = new THREE.Vector3(0, 1.4, 0), mirrorPos = new THREE.Vector3(0, 2.0, 0);
+    let currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a;
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0b252d);
-    scene.fog = new THREE.FogExp2(0x0b252d, 0.068);
-
-    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 55);
-    camera.rotation.order = 'YXZ';
-    scene.add(camera);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    document.body.appendChild(renderer.domElement);
-
-    const hemi = new THREE.HemisphereLight(0xbceef7, 0x164452, 0.85);
-    scene.add(hemi);
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b252d); scene.fog = new THREE.FogExp2(0x0b252d, 0.068);
+    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 55); camera.rotation.order = 'YXZ'; scene.add(camera);
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); renderer.setSize(window.innerWidth, window.innerHeight); renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5)); document.body.appendChild(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xbceef7, 0x164452, 0.85));
 
     const flashlight = new THREE.SpotLight(0xe4fbff, 3.0, 24, Math.PI / 4.5, 0.5, 1.0);
-    const fTarget = new THREE.Object3D(); fTarget.position.set(0, -0.05, -5);
-    camera.add(flashlight); camera.add(fTarget); flashlight.target = fTarget;
+    const fTarget = new THREE.Object3D(); fTarget.position.set(0, -0.05, -5); camera.add(flashlight, fTarget); flashlight.target = fTarget;
 
     function makeTileTex(c1, c2, repeatX = 1, repeatY = 1) {
-      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = c1; ctx.fillRect(0, 0, 128, 128);
-      ctx.strokeStyle = c2; ctx.lineWidth = 3;
-      for (let i = 0; i <= 128; i += 32) {
-        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 128); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(128, i); ctx.stroke();
-      }
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; const ctx = cv.getContext('2d');
+      ctx.fillStyle = c1; ctx.fillRect(0, 0, 128, 128); ctx.strokeStyle = c2; ctx.lineWidth = 3;
+      for (let i = 0; i <= 128; i += 32) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 128); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(128, i); ctx.stroke(); }
       const tex = new THREE.CanvasTexture(cv);
-      if (repeatX > 1 || repeatY > 1) {
-        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(repeatX, repeatY);
-      }
+      if (repeatX > 1 || repeatY > 1) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(repeatX, repeatY); }
       return tex;
     }
 
-    const wallMat = new THREE.MeshLambertMaterial({ map: makeTileTex('#b8dfe6', '#6da2ad', 1, 1) });
+    const wallMat = new THREE.MeshLambertMaterial({ map: makeTileTex('#b8dfe6', '#6da2ad') });
     const floorMat = new THREE.MeshLambertMaterial({ map: makeTileTex('#296a78', '#17434d', GRID, GRID) });
     const ceilMat = new THREE.MeshBasicMaterial({ map: makeTileTex('#7ec0cc', '#4c828c', GRID, GRID) });
-    const waterMat = new THREE.MeshPhongMaterial({
-      color: 0x2ec4d6, transparent: true, opacity: 0.5, shininess: 95, specular: 0xc2f6ff
-    });
+    const waterMat = new THREE.MeshPhongMaterial({ color: 0x2ec4d6, transparent: true, opacity: 0.5, shininess: 95, specular: 0xc2f6ff });
     const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
-    let waterMesh = null;
 
-    function generateMaze(size) {
-      const grid = Array.from({ length: size }, () => Array(size).fill(1));
-      const stack = [[1, 1]]; grid[1][1] = 0;
+    function createSeededRandom(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+    function generateMaze(size, seed) {
+      const rand = createSeededRandom(seed), grid = Array.from({ length: size }, () => Array(size).fill(1)), stack = [[1, 1]]; grid[1][1] = 0;
       const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
-      while (stack.length > 0) {
-        const [cx, cz] = stack[stack.length - 1];
-        dirs.sort(() => Math.random() - 0.5);
-        let carved = false;
-        for (const [dx, dz] of dirs) {
-          const nx = cx + dx, nz = cz + dz;
-          if (nx > 0 && nx < size - 1 && nz > 0 && nz < size - 1 && grid[nz][nx] === 1) {
-            grid[cz + dz / 2][cx + dx / 2] = 0; grid[nz][nx] = 0; stack.push([nx, nz]); carved = true; break;
-          }
-        }
+      while (stack.length) {
+        const [cx, cz] = stack[stack.length - 1]; dirs.sort(() => rand() - 0.5); let carved = false;
+        for (const [dx, dz] of dirs) { const nx = cx + dx, nz = cz + dz; if (nx > 0 && nx < size - 1 && nz > 0 && nz < size - 1 && grid[nz][nx] === 1) { grid[cz + dz/2][cx + dx/2] = 0; grid[nz][nx] = 0; stack.push([nx, nz]); carved = true; break; } }
         if (!carved) stack.pop();
       }
-      // فتح مسارات إضافية لتشكيل متاهات متعددة ومتشعبة
-      for (let z = 1; z < size - 1; z++) {
-        for (let x = 1; x < size - 1; x++) {
-          if (grid[z][x] === 1 && Math.random() < 0.18) grid[z][x] = 0;
-        }
-      }
-      grid[1][1] = 3; // البداية
-      grid[size - 2][size - 2] = 2; // المخرج
-      return grid;
+      for (let z = 1; z < size - 1; z++) for (let x = 1; x < size - 1; x++) if (grid[z][x] === 1 && rand() < 0.18) grid[z][x] = 0;
+      grid[1][1] = 3; grid[size - 2][size - 2] = 2; return grid;
     }
 
-    function buildBathroomMaze() {
-      if (mazeGroup) scene.remove(mazeGroup);
-      mazeGroup = new THREE.Group();
-      MAP = generateMaze(GRID);
-      const mapW = GRID * CELL;
-
-      const floor = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), floorMat);
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.set(mapW / 2 - CELL / 2, 0, mapW / 2 - CELL / 2);
-      mazeGroup.add(floor);
-
-      waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), waterMat);
-      waterMesh.rotation.x = -Math.PI / 2;
-      waterMesh.position.set(mapW / 2 - CELL / 2, 0.34, mapW / 2 - CELL / 2);
-      mazeGroup.add(waterMesh);
-
-      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), ceilMat);
-      ceil.rotation.x = Math.PI / 2;
-      ceil.position.set(mapW / 2 - CELL / 2, WALL_H, mapW / 2 - CELL / 2);
-      mazeGroup.add(ceil);
-
-      const wallsList = [], openCells = [];
-      for (let z = 0; z < GRID; z++) {
-        for (let x = 0; x < GRID; x++) {
-          const val = MAP[z][x], wx = x * CELL, wz = z * CELL;
-          if (val === 1) {
-            wallsList.push({ wx, wz });
-          } else {
-            openCells.push({ wx, wz });
-            if (val === 3) spawnPos.set(wx, 1.65, wz);
-            if (val === 2) {
-              exitPos.set(wx, 1.4, wz);
-              const door = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.8, 0.35), new THREE.MeshBasicMaterial({ color: 0x27e078 }));
-              door.position.set(wx, 1.4, wz);
-              const eLight = new THREE.PointLight(0x27e078, 3.2, 12);
-              eLight.position.set(wx, 2.3, wz);
-              mazeGroup.add(door, eLight);
-            }
-          }
+    function buildBathroomMaze(seed = currentMazeSeed) {
+      currentMazeSeed = seed; const rand = createSeededRandom(seed);
+      if (mazeGroup) scene.remove(mazeGroup); mazeGroup = new THREE.Group(); MAP = generateMaze(GRID, seed); const mapW = GRID * CELL;
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), floorMat); floor.rotation.x = -Math.PI / 2; floor.position.set(mapW/2 - CELL/2, 0, mapW/2 - CELL/2);
+      waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), waterMat); waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.set(mapW/2 - CELL/2, 0.34, mapW/2 - CELL/2);
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), ceilMat); ceil.rotation.x = Math.PI / 2; ceil.position.set(mapW/2 - CELL/2, WALL_H, mapW/2 - CELL/2);
+      mazeGroup.add(floor, waterMesh, ceil);
+      const walls = [], open = [];
+      for (let z = 0; z < GRID; z++) for (let x = 0; x < GRID; x++) {
+        const v = MAP[z][x], wx = x * CELL, wz = z * CELL;
+        if (v === 1) walls.push({ wx, wz });
+        else {
+          open.push({ wx, wz });
+          if (v === 3) spawnPos.set(wx, 1.65, wz);
+          if (v === 2) { exitPos.set(wx, 1.4, wz); const door = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.8, 0.35), new THREE.MeshBasicMaterial({ color: 0x27e078 })); door.position.set(wx, 1.4, wz); mazeGroup.add(door); }
         }
       }
-
-      const wallsMesh = new THREE.InstancedMesh(wallGeo, wallMat, wallsList.length);
-      const dummy = new THREE.Object3D();
-      wallsList.forEach((p, i) => {
-        dummy.position.set(p.wx, WALL_H / 2, p.wz);
-        dummy.updateMatrix();
-        wallsMesh.setMatrixAt(i, dummy.matrix);
-      });
-      mazeGroup.add(wallsMesh);
-
-      // وضع المرآة في ممر متوسط المسافة داخل المتاهة
-      const midCells = openCells.filter(c => {
-        const d = Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z);
-        return d > CELL * 3 && d < CELL * 9;
-      });
-      const chosen = midCells.length > 0 ? midCells[Math.floor(Math.random() * midCells.length)] : openCells[Math.floor(openCells.length / 2)];
-      mirrorPos.set(chosen.wx, 1.9, chosen.wz);
-
-      const mirrorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.6, 0.25), new THREE.MeshLambertMaterial({ color: 0x20353b }));
-      mirrorFrame.position.copy(mirrorPos);
-      const mirrorGlass = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.1, 2.3),
-        new THREE.MeshPhongMaterial({ color: 0x99d9e6, shininess: 140, specular: 0xffffff, emissive: 0x0d3642 })
-      );
-      mirrorGlass.position.set(mirrorPos.x, mirrorPos.y, mirrorPos.z + 0.14);
-      const mGlow = new THREE.PointLight(0x66e0ff, 1.6, 9);
-      mGlow.position.set(mirrorPos.x, mirrorPos.y + 0.4, mirrorPos.z + 0.8);
-      mazeGroup.add(mirrorFrame, mirrorGlass, mGlow);
-
-      scene.add(mazeGroup);
+      const mesh = new THREE.InstancedMesh(wallGeo, wallMat, walls.length), dummy = new THREE.Object3D();
+      walls.forEach((p, i) => { dummy.position.set(p.wx, WALL_H/2, p.wz); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); }); mazeGroup.add(mesh);
+      const mid = open.filter(c => { const d = Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z); return d > CELL*3 && d < CELL*9; });
+      const ch = mid.length ? mid[Math.floor(rand() * mid.length)] : open[Math.floor(open.length / 2)];
+      mirrorPos.set(ch.wx, 1.9, ch.wz);
+      const frame = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.6, 0.25), new THREE.MeshLambertMaterial({ color: 0x20353b })); frame.position.copy(mirrorPos);
+      const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.3), new THREE.MeshPhongMaterial({ color: 0x99d9e6, shininess: 140, emissive: 0x0d3642 })); glass.position.set(mirrorPos.x, mirrorPos.y, mirrorPos.z + 0.14);
+      mazeGroup.add(frame, glass); scene.add(mazeGroup);
     }
 
-    // ======= الوحش ذو العنق الطويل والرأس الكبير =======
-    const monster = new THREE.Group();
-    const skinMat = new THREE.MeshLambertMaterial({ color: 0x16141a });
+    const monster = new THREE.Group(); const skinMat = new THREE.MeshLambertMaterial({ color: 0x16141a });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.5, 7), skinMat); body.position.y = 0.75;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.35, 7), skinMat); neck.position.set(0, 2.55, 0.12); neck.rotation.x = 0.14;
+    const headGroup = new THREE.Group(); headGroup.position.set(0, 3.85, 0.38);
+    const bigHead = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 12), skinMat); bigHead.scale.set(0.95, 1.15, 0.92);
     const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1a1a });
-
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.5, 7), skinMat);
-    body.position.y = 0.75;
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.16, 2.35, 7), skinMat);
-    neck.position.set(0, 2.55, 0.12); neck.rotation.x = 0.14;
-
-    const headGroup = new THREE.Group();
-    headGroup.position.set(0, 3.85, 0.38);
-    const bigHead = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 12), skinMat);
-    bigHead.scale.set(0.95, 1.15, 0.92);
     const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), eyeMat); eyeL.position.set(-0.24, 0.14, 0.56);
     const eyeR = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), eyeMat); eyeR.position.set(0.24, 0.14, 0.56);
-    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.16), new THREE.MeshBasicMaterial({ color: 0x3b0000 }));
-    mouth.position.set(0, -0.26, 0.54);
-    headGroup.add(bigHead, eyeL, eyeR, mouth);
+    headGroup.add(bigHead, eyeL, eyeR); monster.add(body, neck, headGroup); monster.visible = false; scene.add(monster);
 
-    const mLight = new THREE.PointLight(0xff2020, 2.2, 8);
-    mLight.position.set(0, 3.8, 0.9);
-    monster.add(body, neck, headGroup, mLight);
-    monster.visible = false;
-    scene.add(monster);
-
-    // ======= الصوت =======
-    let audioCtx = null;
-    function initAudio() {
-      if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; }
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) audioCtx = new AC();
-    }
-    function playSplash() {
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const len = Math.floor(audioCtx.sampleRate * 0.12);
-      const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
-      const data = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
-      const src = audioCtx.createBufferSource(); src.buffer = buf;
-      const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1100;
-      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      src.connect(f); f.connect(g); g.connect(audioCtx.destination); src.start(now);
-    }
-    function playMonsterRoar() {
-      if (!audioCtx) return;
-      const now = audioCtx.currentTime;
-      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-      o.type = 'sawtooth'; o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(42, now + 1.5);
-      g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now + 1.55);
-      o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 1.6);
+    function createExplorerMesh(labelText = 'Player') {
+      const g = new THREE.Group(), suitMat = new THREE.MeshLambertMaterial({ color: 0xc9b35b }), packMat = new THREE.MeshLambertMaterial({ color: 0x3b3526 });
+      const torsoM = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.72, 0.3), suitMat); torsoM.position.y = 1.15;
+      const packM = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.52, 0.22), packMat); packM.position.set(0, 1.18, 0.24);
+      const headM = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.36, 0.36), suitMat); headM.position.y = 1.72;
+      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.16), suitMat); lArm.position.set(-0.38, 1.14, 0);
+      const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.16), suitMat); rArm.position.set(0.38, 1.14, 0);
+      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.78, 0.2), packMat); lLeg.position.set(-0.15, 0.39, 0);
+      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.78, 0.2), packMat); rLeg.position.set(0.15, 0.39, 0);
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const ctx = cv.getContext('2d');
+      ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(0, 8, 256, 48); ctx.fillStyle = '#7ae5f5'; ctx.font = 'bold 28px Tahoma'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(labelText.slice(0, 14), 128, 32);
+      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); sprite.position.set(0, 2.25, 0); sprite.scale.set(1.6, 0.4, 1);
+      g.add(torsoM, packM, headM, lArm, rArm, lLeg, rLeg, sprite); g.userData = { lArm, rArm, lLeg, rLeg, walk: 0, lastX: 0, lastZ: 0 }; return g;
     }
 
-    // ======= التصادم والتحكم =======
-    function isWall(x, z) {
-      const r = 0.5;
-      for (const [px, pz] of [[x-r,z-r],[x+r,z-r],[x-r,z+r],[x+r,z+r]]) {
-        const gx = Math.round(px / CELL), gz = Math.round(pz / CELL);
-        if (gz < 0 || gz >= GRID || gx < 0 || gx >= GRID || MAP[gz][gx] === 1) return true;
-      }
-      return false;
-    }
-
-    let playing = false, yaw = -Math.PI / 2, pitch = 0;
+    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), isHost: false, localStream: null, micOn: false };
+    const mpStatusEl = document.getElementById('mp-status'), chatMessagesEl = document.getElementById('chat-messages'), toastEl = document.getElementById('mp-toast');
+    let playing = false, yaw = -Math.PI / 2, pitch = 0, monsterState = 'hidden', circleAngle = 0, circleTimer = 0, graceTimer = 0, toastTimer = null;
     const playerPos = new THREE.Vector3();
-    let splashTimer = 0;
-    let monsterState = 'hidden', circleAngle = 0, circleTimer = 0, graceTimer = 0;
 
-    const keys = {};
-    let joyX = 0, joyY = 0;
-    const isTouch = () => ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    function showToast(t) { toastEl.textContent = t; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3600); }
+    function appendChat(sender, text, isSys = false) {
+      const d = document.createElement('div');
+      if (isSys) { d.className = 'chat-sys'; d.textContent = `• ${text}`; }
+      else { d.innerHTML = `<b style="color:#7ae5f5;">${sender}:</b> <span>${text.replace(/</g, '&lt;')}</span>`; }
+      chatMessagesEl.appendChild(d); chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+    function getMyName() { return (document.getElementById('mp-name').value || 'Explorer').trim().slice(0, 16); }
+    function getOrCreateRemoteMesh(id, name) { if (MP.remoteMeshes.has(id)) return MP.remoteMeshes.get(id); const m = createExplorerMesh(name || id.slice(0, 8)); scene.add(m); MP.remoteMeshes.set(id, m); return m; }
+    function handlePlayerLeft(id) {
+      const name = MP.remoteNames.get(id) || id; MP.remoteNames.delete(id);
+      const m = MP.remoteMeshes.get(id); if (m) { scene.remove(m); MP.remoteMeshes.delete(id); }
+      const msg = `${name} خرج من اللعبة`; showToast(msg); appendChat('', msg, true);
+    }
+    function attachAudioStream(stream) { const a = document.createElement('audio'); a.srcObject = stream; a.autoplay = true; a.playsInline = true; a.style.display = 'none'; document.body.appendChild(a); }
+    function callPeerWithMic(id) { if (!MP.peer || !MP.localStream) return; const call = MP.peer.call(id, MP.localStream); if (call) { call.on('stream', attachAudioStream); MP.calls.push(call); } }
 
-    function startLevel() {
+    function bindConn(conn) {
+      conn.on('open', () => {
+        if (!MP.conns.includes(conn)) MP.conns.push(conn); mpStatusEl.textContent = `متصل (${MP.conns.length})`;
+        conn.send({ type: 'hello', name: getMyName() });
+        if (MP.isHost && mazeGroup) conn.send({ type: 'seed1', seed: currentMazeSeed });
+        if (MP.micOn && MP.localStream) callPeerWithMic(conn.peer);
+      });
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'hello') { MP.remoteNames.set(conn.peer, (msg.name || 'Explorer').slice(0, 16)); getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer)); appendChat('', `${MP.remoteNames.get(conn.peer)} انضم إلى الغرفة`, true); }
+        else if (msg.type === 'seed1' && typeof msg.seed === 'number') { buildBathroomMaze(msg.seed); if (playing) playerPos.copy(spawnPos); }
+        else if (msg.type === 'pos') {
+          const m = getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
+          const moved = Math.hypot(msg.x - m.userData.lastX, msg.z - m.userData.lastZ) > 0.015;
+          m.position.set(msg.x, 0, msg.z); m.rotation.y = (msg.yaw || 0) + Math.PI;
+          if (moved) { m.userData.walk += 0.28; const sw = Math.sin(m.userData.walk)*0.55; m.userData.lArm.rotation.x = sw; m.userData.rArm.rotation.x = -sw; m.userData.lLeg.rotation.x = -sw; m.userData.rLeg.rotation.x = sw; }
+          m.userData.lastX = msg.x; m.userData.lastZ = msg.z;
+        } else if (msg.type === 'monster') {
+          monsterState = msg.state; monster.visible = msg.state === 'circling';
+          document.getElementById('alert-box').style.display = msg.state === 'circling' ? 'block' : 'none';
+          if (msg.state === 'circling') { circleTimer = 7.5; graceTimer = 0.9; }
+        } else if (msg.type === 'chat') appendChat(msg.name || 'لاعب', msg.text.slice(0, 160));
+        else if (msg.type === 'bye') handlePlayerLeft(conn.peer);
+      });
+      conn.on('close', () => { MP.conns = MP.conns.filter(c => c !== conn); handlePlayerLeft(conn.peer); mpStatusEl.textContent = MP.conns.length ? `متصل (${MP.conns.length})` : 'غير متصل'; });
+      conn.on('error', () => { MP.conns = MP.conns.filter(c => c !== conn); handlePlayerLeft(conn.peer); });
+    }
+
+    function initPeer(customId) {
+      if (typeof Peer === 'undefined') { mpStatusEl.textContent = 'PeerJS غير محمّل'; return; }
+      if (MP.peer) MP.peer.destroy();
+      MP.peer = customId ? new Peer(customId) : new Peer();
+      MP.peer.on('open', id => { mpStatusEl.textContent = `رمزك: ${id}`; });
+      MP.peer.on('connection', bindConn);
+      MP.peer.on('call', call => { call.on('stream', attachAudioStream); if (MP.micOn && MP.localStream) call.answer(MP.localStream); else call.answer(); MP.calls.push(call); });
+      MP.peer.on('error', err => { mpStatusEl.textContent = `خطأ: ${err.type || 'P2P'}`; });
+    }
+
+    document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); });
+    document.getElementById('mp-join').addEventListener('click', () => { const id = document.getElementById('mp-join-id').value.trim(); if (!id) return; MP.isHost = false; if (!MP.peer) initPeer(); const w = () => { if (!MP.peer || !MP.peer.open) return setTimeout(w, 250); bindConn(MP.peer.connect(id, { reliable: true })); }; w(); });
+    document.getElementById('mp-mic').addEventListener('click', async () => {
+      const btn = document.getElementById('mp-mic');
+      if (!MP.micOn) {
+        try { MP.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); MP.micOn = true; btn.textContent = '🎤 مايك: يعمل'; btn.classList.add('active-mic'); MP.conns.forEach(c => { if (c.open) callPeerWithMic(c.peer); }); } catch (_) { showToast('تعذر الوصول إلى المايكروفون'); }
+      } else { MP.localStream?.getTracks().forEach(t => t.stop()); MP.localStream = null; MP.micOn = false; btn.textContent = '🎤 مايك: مطفأ'; btn.classList.remove('active-mic'); }
+    });
+    function sendChat() { const inp = document.getElementById('chat-input'); const text = inp.value.trim(); if (!text) return; const name = getMyName(); appendChat(name, text); MP.conns.forEach(c => { if (c.open) c.send({ type: 'chat', name, text }); }); inp.value = ''; }
+    document.getElementById('chat-send').addEventListener('click', sendChat);
+    document.getElementById('chat-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); });
+    window.addEventListener('beforeunload', () => { MP.conns.forEach(c => { try { if (c.open) c.send({ type: 'bye' }); } catch (_) {} }); });
+    setInterval(() => { if (!playing || !MP.conns.length) return; MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw }); }); }, 80);
+
+    let audioCtx = null;
+    function initAudio() { if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    function playSplash() { if (!audioCtx) return; const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.12), buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.exp(-i/(len*0.35)); const s = audioCtx.createBufferSource(); s.buffer = buf; const g = audioCtx.createGain(); g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.12); s.connect(g); g.connect(audioCtx.destination); s.start(now); }
+    function playMonsterRoar() { if (!audioCtx) return; const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(160, now); o.frequency.exponentialRampToValueAtTime(42, now+1.5); g.gain.setValueAtTime(0.24, now); g.gain.exponentialRampToValueAtTime(0.001, now+1.55); o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+1.6); }
+
+    function isWall(x, z) { const r = 0.5; for (const [px, pz] of [[x-r,z-r],[x+r,z-r],[x-r,z+r],[x+r,z+r]]) { const gx = Math.round(px/CELL), gz = Math.round(pz/CELL); if (gz < 0 || gz >= GRID || gx < 0 || gx >= GRID || MAP[gz][gx] === 1) return true; } return false; }
+    let splashTimer = 0; const keys = {}; let joyX = 0, joyY = 0;
+
+    function startLevel(regenSeed = false) {
       initAudio();
-      buildBathroomMaze();
-      playerPos.copy(spawnPos);
-      yaw = -Math.PI / 2; pitch = 0;
-      monsterState = 'hidden'; monster.visible = false;
-      circleAngle = 0; circleTimer = 0; graceTimer = 0;
-      document.getElementById('alert-box').style.display = 'none';
-      document.getElementById('jumpscare').style.display = 'none';
-      document.getElementById('start-screen').style.display = 'none';
-      document.getElementById('end-screen').style.display = 'none';
-      if (isTouch()) document.getElementById('mobile-controls').style.display = 'block';
+      if (regenSeed && (!MP.conns.length || MP.isHost)) { currentMazeSeed = ((Date.now() % 1000000000) + 1) ^ 0x5a5a5a5a; MP.conns.forEach(c => { if (c.open) c.send({ type: 'seed1', seed: currentMazeSeed }); }); }
+      buildBathroomMaze(currentMazeSeed); playerPos.copy(spawnPos); yaw = -Math.PI / 2; pitch = 0; monsterState = 'hidden'; monster.visible = false;
+      document.getElementById('alert-box').style.display = 'none'; document.getElementById('jumpscare').style.display = 'none'; document.getElementById('start-screen').style.display = 'none'; document.getElementById('end-screen').style.display = 'none';
+      if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) mobileControls.style.display = 'block';
       playing = true;
     }
-
-    document.getElementById('start-btn').addEventListener('click', startLevel);
-    document.getElementById('retry-btn').addEventListener('click', startLevel);
+    document.getElementById('start-btn').addEventListener('click', () => startLevel(false));
+    document.getElementById('retry-btn').addEventListener('click', () => startLevel(true));
     document.getElementById('go0-btn').addEventListener('click', () => { window.location.href = 'index.html'; });
+    window.addEventListener('keydown', e => { keys[e.code] = true; }); window.addEventListener('keyup', e => { keys[e.code] = false; });
+    renderer.domElement.addEventListener('click', () => { if (playing && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.(); });
+    window.addEventListener('mousemove', e => { if (!playing || document.pointerLockElement !== renderer.domElement) return; yaw -= e.movementX * 0.0022; pitch = Math.max(-1.05, Math.min(1.05, pitch - e.movementY * 0.0022)); });
 
-    window.addEventListener('keydown', (e) => { keys[e.code] = true; });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-
-    renderer.domElement.addEventListener('click', () => {
-      if (playing && document.pointerLockElement !== renderer.domElement && !isTouch()) {
-        renderer.domElement.requestPointerLock?.();
-      }
-    });
-    window.addEventListener('mousemove', (e) => {
-      if (!playing || document.pointerLockElement !== renderer.domElement) return;
-      yaw -= e.movementX * 0.0022;
-      pitch = Math.max(-1.05, Math.min(1.05, pitch - e.movementY * 0.0022));
-    });
-
-    const joyZone = document.getElementById('joystick-zone'), joyKnob = document.getElementById('joystick-knob');
-    const lookZone = document.getElementById('look-zone');
-    let joyId = null, jCenter = { x: 0, y: 0 };
-    joyZone.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.changedTouches[0]; joyId = t.identifier; const r = joyZone.getBoundingClientRect(); jCenter = { x: r.left + r.width/2, y: r.top + r.height/2 }; }, { passive: false });
-    joyZone.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) { let dx = t.clientX - jCenter.x, dy = t.clientY - jCenter.y; const d = Math.hypot(dx, dy); if (d > 40) { dx = dx/d*40; dy = dy/d*40; } joyKnob.style.transform = `translate(${dx}px,${dy}px)`; joyX = dx/40; joyY = dy/40; } }, { passive: false });
-    const endJoy = (e) => { for (const t of e.changedTouches) if (t.identifier === joyId) { joyId = null; joyX = 0; joyY = 0; joyKnob.style.transform = 'translate(0,0)'; } };
-    joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
-
-    let lookId = null, lx = 0, ly = 0;
-    lookZone.addEventListener('touchstart', (e) => { e.preventDefault(); const t = e.changedTouches[0]; lookId = t.identifier; lx = t.clientX; ly = t.clientY; }, { passive: false });
-    lookZone.addEventListener('touchmove', (e) => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === lookId) { yaw -= (t.clientX - lx) * 0.005; pitch = Math.max(-1.05, Math.min(1.05, pitch - (t.clientY - ly) * 0.004)); lx = t.clientX; ly = t.clientY; } }, { passive: false });
-    lookZone.addEventListener('touchend', (e) => { for (const t of e.changedTouches) if (t.identifier === lookId) lookId = null; });
+    const joyZone = document.getElementById('joystick-zone'), joyKnob = document.getElementById('joystick-knob'), lookZone = document.getElementById('look-zone');
+    let joyId = null, jCenter = { x: 0, y: 0 }, lookId = null, lx = 0, ly = 0;
+    joyZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joyId = t.identifier; const r = joyZone.getBoundingClientRect(); jCenter = { x: r.left+r.width/2, y: r.top+r.height/2 }; }, { passive: false });
+    joyZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) { let dx = t.clientX-jCenter.x, dy = t.clientY-jCenter.y; const d = Math.hypot(dx, dy); if (d > 40) { dx = dx/d*40; dy = dy/d*40; } joyKnob.style.transform = `translate(${dx}px,${dy}px)`; joyX = dx/40; joyY = dy/40; } }, { passive: false });
+    joyZone.addEventListener('touchend', () => { joyId = null; joyX = 0; joyY = 0; joyKnob.style.transform = 'translate(0,0)'; });
+    lookZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; lookId = t.identifier; lx = t.clientX; ly = t.clientY; }, { passive: false });
+    lookZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === lookId) { yaw -= (t.clientX-lx)*0.005; pitch = Math.max(-1.05, Math.min(1.05, pitch-(t.clientY-ly)*0.004)); lx = t.clientX; ly = t.clientY; } }, { passive: false });
+    lookZone.addEventListener('touchend', () => { lookId = null; });
 
     function triggerLose() {
-      playing = false;
-      document.exitPointerLock?.();
-      document.getElementById('mobile-controls').style.display = 'none';
-      document.getElementById('alert-box').style.display = 'none';
-      document.getElementById('jumpscare').style.display = 'flex';
-      playMonsterRoar();
-      setTimeout(() => {
-        document.getElementById('jumpscare').style.display = 'none';
-        document.getElementById('end-title').textContent = 'أحس بك الوحش!';
-        document.getElementById('end-title').style.color = '#ff4d4d';
-        document.getElementById('end-msg').textContent = 'تحركت أثناء دورانه حولك... يجب أن تثبت في مكانك حتى يرحل.';
-        document.getElementById('end-screen').style.display = 'flex';
-      }, 1100);
+      playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('alert-box').style.display = 'none';
+      document.getElementById('jumpscare').style.display = 'flex'; playMonsterRoar();
+      setTimeout(() => { document.getElementById('jumpscare').style.display = 'none'; document.getElementById('end-title').textContent = 'أحس بك الوحش!'; document.getElementById('end-title').style.color = '#ff4d4d'; document.getElementById('end-msg').textContent = 'تحركت أثناء دورانه حولك...'; document.getElementById('end-screen').style.display = 'flex'; }, 1100);
     }
-
-    function triggerWin() {
-      playing = false;
-      document.exitPointerLock?.();
-      document.getElementById('mobile-controls').style.display = 'none';
-      document.getElementById('end-title').textContent = 'نجوت من متاهة الحمّام!';
-      document.getElementById('end-title').style.color = '#4dff88';
-      document.getElementById('end-msg').textContent = 'أحسنت! خرجت من Level 1 بنجاح.';
-      document.getElementById('end-screen').style.display = 'flex';
-    }
+    function triggerWin() { playing = false; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('end-title').textContent = 'نجوت من متاهة الحمّام!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'أحسنت! خرجت من Level 1 بنجاح.'; document.getElementById('end-screen').style.display = 'flex'; }
 
     let last = performance.now();
     function animate(now) {
-      requestAnimationFrame(animate);
-      const dt = Math.min((now - last) / 1000 || 0.016, 0.05);
-      last = now;
-
+      requestAnimationFrame(animate); const dt = Math.min((now - last)/1000 || 0.016, 0.05); last = now;
       if (waterMesh) waterMesh.position.y = 0.34 + Math.sin(now * 0.0022) * 0.025;
-
       if (playing) {
         let forward = 0, right = 0;
-        if (keys['KeyW'] || keys['KeyZ'] || keys['ArrowUp']) forward += 1;
-        if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
-        if (keys['KeyD'] || keys['ArrowRight']) right += 1;
-        if (keys['KeyA'] || keys['KeyQ'] || keys['ArrowLeft']) right -= 1;
-        forward -= joyY; right += joyX;
-
-        const moving = Math.hypot(forward, right) > 0.08;
-
-        if (monsterState === 'circling' && graceTimer <= 0 && moving) {
-          triggerLose();
-          return;
-        }
-
+        if (keys['KeyW'] || keys['KeyZ'] || keys['ArrowUp']) forward += 1; if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) right += 1; if (keys['KeyA'] || keys['KeyQ'] || keys['ArrowLeft']) right -= 1;
+        forward -= joyY; right += joyX; const moving = Math.hypot(forward, right) > 0.08;
+        if (monsterState === 'circling' && graceTimer <= 0 && moving) { triggerLose(); return; }
         if (moving) {
-          const len = Math.max(1, Math.hypot(forward, right));
-          forward /= len; right /= len;
-          const speed = 3.3;
-          const sin = Math.sin(yaw), cos = Math.cos(yaw);
-          const dx = (-sin * forward + cos * right) * speed * dt;
-          const dz = (-cos * forward - sin * right) * speed * dt;
-          if (!isWall(playerPos.x + dx, playerPos.z)) playerPos.x += dx;
-          if (!isWall(playerPos.x, playerPos.z + dz)) playerPos.z += dz;
-          splashTimer -= dt;
-          if (splashTimer <= 0) { playSplash(); splashTimer = 0.45; }
+          const len = Math.max(1, Math.hypot(forward, right)); forward /= len; right /= len;
+          const dx = (-Math.sin(yaw)*forward + Math.cos(yaw)*right)*3.3*dt, dz = (-Math.cos(yaw)*forward - Math.sin(yaw)*right)*3.3*dt;
+          if (!isWall(playerPos.x + dx, playerPos.z)) playerPos.x += dx; if (!isWall(playerPos.x, playerPos.z + dz)) playerPos.z += dz;
+          splashTimer -= dt; if (splashTimer <= 0) { playSplash(); splashTimer = 0.45; }
         }
-
-        camera.position.set(playerPos.x, 1.65 + (moving ? Math.sin(now * 0.008) * 0.04 : 0), playerPos.z);
-        camera.rotation.set(pitch, yaw, 0);
-
+        camera.position.set(playerPos.x, 1.65 + (moving ? Math.sin(now*0.008)*0.04 : 0), playerPos.z); camera.rotation.set(pitch, yaw, 0);
         if (monsterState === 'hidden' && Math.hypot(playerPos.x - mirrorPos.x, playerPos.z - mirrorPos.z) < 5.2) {
-          monsterState = 'circling';
-          monster.visible = true;
-          circleTimer = 7.5;
-          graceTimer = 0.9;
-          playMonsterRoar();
+          monsterState = 'circling'; monster.visible = true; circleTimer = 7.5; graceTimer = 0.9; playMonsterRoar();
           document.getElementById('alert-box').style.display = 'block';
+          MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', state: 'circling' }); });
         }
-
         if (monsterState === 'circling') {
-          graceTimer -= dt;
-          circleTimer -= dt;
-          circleAngle += dt * 1.45;
-          const r = 3.4;
-          monster.position.set(playerPos.x + Math.cos(circleAngle) * r, 0.25, playerPos.z + Math.sin(circleAngle) * r);
+          graceTimer -= dt; circleTimer -= dt; circleAngle += dt * 1.45;
+          monster.position.set(playerPos.x + Math.cos(circleAngle)*3.4, 0.25, playerPos.z + Math.sin(circleAngle)*3.4);
           monster.lookAt(playerPos.x, 0.25, playerPos.z);
-          headGroup.rotation.z = Math.sin(now * 0.01) * 0.2;
-
-          if (circleTimer <= 0) {
-            monsterState = 'gone';
-            monster.visible = false;
-            document.getElementById('alert-box').style.display = 'none';
-          }
+          if (circleTimer <= 0) { monsterState = 'gone'; monster.visible = false; document.getElementById('alert-box').style.display = 'none'; MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', state: 'gone' }); }); }
         }
-
-        if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 2.0) {
-          triggerWin();
-        }
+        if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 2.0) triggerWin();
       }
-
       renderer.render(scene, camera);
     }
 
-    buildBathroomMaze();
+    buildBathroomMaze(currentMazeSeed);
+    try {
+      const role = sessionStorage.getItem('br_mp_role'), room = sessionStorage.getItem('br_mp_room'), savedName = sessionStorage.getItem('br_mp_name');
+      if (savedName) document.getElementById('mp-name').value = savedName;
+      if (role === 'host' && room) { MP.isHost = true; initPeer(room); }
+      else if (role === 'guest' && room) { MP.isHost = false; document.getElementById('mp-join-id').value = room; initPeer(); const w = () => { if (!MP.peer || !MP.peer.open) return setTimeout(w, 300); bindConn(MP.peer.connect(room, { reliable: true })); }; w(); }
+    } catch (_) {}
     requestAnimationFrame(animate);
-    window.addEventListener('resize', () => {
-      camera.aspect = window.innerWidth / window.innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
-    });
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
   </script>
 </body>
 </html>
