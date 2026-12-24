@@ -313,7 +313,7 @@
       return g;
     }
 
-    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), isHost: false, localStream: null, micOn: false };
+    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), remotePositions: new Map(), isHost: false, localStream: null, micOn: false, role: 'solo', gameStarted: false, monsterId: null, lastMonsterSend: 0 };
     const mpStatusEl = document.getElementById('mp-status'), chatMessagesEl = document.getElementById('chat-messages'), toastEl = document.getElementById('mp-toast');
     let toastTimer = null;
     function showToast(t) { toastEl.textContent = t; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3600); }
@@ -333,21 +333,38 @@
         if (!MP.conns.includes(conn)) MP.conns.push(conn);
         mpStatusEl.textContent = `متصل (${MP.conns.length})`;
         conn.send({ type: 'hello', name: getMyName() });
-        // المضيف يرسل نفس خريطة Level 0 إلى اللاعب الجديد.
-        if (MP.isHost) conn.send({ type: 'seed', seed: currentMazeSeed });
-        // اللاعب الذي ينضم يدخل Level 0 تلقائياً بعد نجاح الاتصال.
-        if (!MP.isHost) {
-          document.getElementById('intro-gate').style.display = 'none';
-          startPlay();
-          showToast('تم الاتصال! دخلت Level 0.');
-        }
+        // لا تبدأ الجولة حتى يكتمل دخول الصديق ويختار النظام الوحش عشوائياً.
         if (MP.micOn && MP.localStream) callPeerWithMic(conn.peer);
       });
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'hello') { MP.remoteNames.set(conn.peer, (msg.name || 'Explorer').slice(0, 16)); getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer)); appendChat('', `${MP.remoteNames.get(conn.peer)} انضم إلى الغرفة`, true); }
-        else if (msg.type === 'seed' && typeof msg.seed === 'number') { buildBackrooms(msg.seed); if (gameState === 'play') { playerPos.copy(spawnPos); entity.position.copy(entitySpawnPos); } }
+        if (msg.type === 'hello') {
+          MP.remoteNames.set(conn.peer, (msg.name || 'Explorer').slice(0, 16));
+          getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
+          appendChat('', `${MP.remoteNames.get(conn.peer)} انضم إلى الغرفة`, true);
+          if (MP.isHost && !MP.gameStarted) startMultiplayerRound(conn.peer);
+        }
+        else if (msg.type === 'start') {
+          MP.gameStarted = true; MP.monsterId = msg.monsterId;
+          MP.role = MP.peer?.id === MP.monsterId ? 'monster' : 'survivor';
+          currentMazeSeed = Number(msg.seed) || currentMazeSeed;
+          buildBackrooms(currentMazeSeed);
+          document.getElementById('intro-gate').style.display = 'none';
+          startPlay();
+          showToast(MP.role === 'monster' ? 'أنت الوحش! لاحق اللاعب الآخر.' : 'أنت مستكشف! اهرب من الوحش.');
+          appendChat('', MP.role === 'monster' ? 'تم اختيار الوحش عشوائياً: أنت الوحش!' : 'تم اختيار الوحش عشوائياً. اهربوا!', true);
+        }
+        else if (msg.type === 'monster-pos' && typeof msg.x === 'number') {
+          MP.remoteMonsterPos = { x: msg.x, z: msg.z, yaw: msg.yaw || 0 };
+          if (MP.role === 'survivor') { entity.visible = true; entity.position.set(msg.x, 0, msg.z); entity.rotation.y = msg.yaw || 0; }
+          if (MP.isHost) MP.conns.forEach(other => { if (other !== conn && other.open) other.send(msg); });
+        }
+        else if (msg.type === 'caught') {
+          if (MP.isHost) MP.conns.forEach(other => { if (other !== conn && other.open) other.send(msg); });
+          if (MP.role === 'survivor') { showToast('أمسك بك الوحش!'); triggerLose(); }
+        }
         else if (msg.type === 'pos' && typeof msg.x === 'number') {
+          MP.remotePositions.set(msg.playerId || conn.peer, { x: msg.x, z: msg.z, name: msg.playerName || 'Explorer' });
           const remoteId = msg.playerId || conn.peer;
           const remoteName = msg.playerName || MP.remoteNames.get(remoteId) || MP.remoteNames.get(conn.peer) || 'Explorer';
           const m = getOrCreateRemoteMesh(remoteId, remoteName);
@@ -390,6 +407,21 @@
       conn.on('error', () => { MP.conns = MP.conns.filter(c => c !== conn); handlePlayerLeft(conn.peer); });
     }
 
+    function startMultiplayerRound(guestId) {
+      if (!MP.isHost || MP.gameStarted || !MP.peer) return;
+      MP.gameStarted = true;
+      const monsterId = Math.random() < 0.5 ? MP.peer.id : guestId;
+      MP.monsterId = monsterId;
+      MP.role = MP.peer.id === monsterId ? 'monster' : 'survivor';
+      const packet = { type: 'start', seed: currentMazeSeed, monsterId };
+      MP.conns.forEach(c => { if (c.open) c.send(packet); });
+      buildBackrooms(currentMazeSeed);
+      document.getElementById('intro-gate').style.display = 'none';
+      startPlay();
+      showToast(MP.role === 'monster' ? 'أنت الوحش! لاحق صديقك.' : 'أنت مستكشف! اهرب من الوحش.');
+      appendChat('', 'بدأت الجولة في Level 0 وتم اختيار الوحش عشوائياً.', true);
+    }
+
     function initPeer(customId) {
       if (typeof Peer === 'undefined') { mpStatusEl.textContent = 'PeerJS غير محمّل'; return; }
       if (MP.peer) MP.peer.destroy();
@@ -397,9 +429,7 @@
       MP.peer.on('open', id => {
         mpStatusEl.textContent = `رمز الغرفة: ${id}`;
         if (MP.isHost) {
-          document.getElementById('intro-gate').style.display = 'none';
-          startPlay();
-          showToast('الغرفة جاهزة! دخلت Level 0، أرسل الرمز لصديقك.');
+          showToast('الغرفة جاهزة! أرسل الرمز لصديقك. ستبدأ Level 0 عند دخوله.');
         }
       });
       MP.peer.on('connection', bindConn);
@@ -408,16 +438,29 @@
     }
 
     document.getElementById('mp-host').addEventListener('click', () => {
-      MP.isHost = true;
+      MP.isHost = true; MP.gameStarted = false; MP.role = 'lobby'; MP.remotePositions.clear(); MP.remoteMonsterPos = null;
       currentMazeSeed = (Date.now() % 1000000000) + 1;
       mpStatusEl.textContent = 'جاري إنشاء الغرفة...';
-      // رمز قصير من 6 خانات.
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let shortId = 'BR';
       for (let i = 0; i < 4; i++) shortId += chars[Math.floor(Math.random() * chars.length)];
+      showToast('انتظر صديقك ليدخل بالرمز، ثم تبدأ الجولة تلقائياً.');
       initPeer(shortId);
     });
-    document.getElementById('mp-join').addEventListener('click', () => { const id = document.getElementById('mp-join-id').value.trim(); if (!id) return; MP.isHost = false; if (!MP.peer) initPeer(); const w = () => { if (!MP.peer || !MP.peer.open) return setTimeout(w, 250); bindConn(MP.peer.connect(id, { reliable: true })); }; w(); });
+    document.getElementById('mp-join').addEventListener('click', () => {
+      const id = document.getElementById('mp-join-id').value.trim().toUpperCase();
+      if (!id) { showToast('اكتب رمز الغرفة أولاً.'); return; }
+      MP.isHost = false; MP.gameStarted = false; MP.role = 'lobby'; MP.remotePositions.clear(); MP.remoteMonsterPos = null;
+      mpStatusEl.textContent = 'جاري الاتصال بالغرفة...';
+      if (!MP.peer) initPeer();
+      const connectWhenReady = () => {
+        if (!MP.peer || !MP.peer.open) return setTimeout(connectWhenReady, 250);
+        const conn = MP.peer.connect(id, { reliable: true });
+        bindConn(conn);
+        conn.on('open', () => showToast('اتصلت بالغرفة، انتظر بدء الجولة من المضيف.'));
+      };
+      connectWhenReady();
+    });
     document.getElementById('mp-mic').addEventListener('click', async () => {
       const btn = document.getElementById('mp-mic');
       if (!MP.micOn) { try { MP.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); MP.micOn = true; btn.textContent = '🎤 مايك: يعمل'; btn.classList.add('active-mic'); MP.conns.forEach(c => { if (c.open) callPeerWithMic(c.peer); }); } catch (_) { showToast('تعذر الوصول إلى المايكروفون'); } }
@@ -428,10 +471,15 @@
     document.getElementById('chat-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); });
     window.addEventListener('beforeunload', () => { MP.conns.forEach(c => { try { if (c.open) c.send({ type: 'bye' }); } catch (_) {} }); });
     setInterval(() => {
-      if (gameState !== 'play' || !MP.conns.length) return;
-      const packet = { type: 'pos', playerId: MP.peer?.id || '', playerName: getMyName(), x: playerPos.x, z: playerPos.z, yaw, pitch };
-      MP.conns.forEach(c => { if (c.open) c.send(packet); });
-    }, 80);
+      if (gameState !== 'play' || !MP.conns.length || !MP.gameStarted) return;
+      if (MP.role === 'monster') {
+        const packet = { type: 'monster-pos', x: entity.position.x, z: entity.position.z, yaw: entity.rotation.y };
+        MP.conns.forEach(c => { if (c.open) c.send(packet); });
+      } else {
+        const packet = { type: 'pos', playerId: MP.peer?.id || '', playerName: getMyName(), x: playerPos.x, z: playerPos.z, yaw, pitch };
+        MP.conns.forEach(c => { if (c.open) c.send(packet); });
+      }
+    }, 70);
 
     // نظام صوت موحد: مستوى الصوت + صدى قابل للتعديل من القائمة.
     let audioCtx = null, humGain = null, heartbeatTimer = 0, breathTimer = 0;
@@ -538,7 +586,8 @@
       backroomsGroup.visible = true;
       document.getElementById('intro-gate').style.display = 'none';
       playerPos.copy(spawnPos); yaw = -Math.PI / 2; pitch = 0; stamina = 100;
-      entity.position.copy(entitySpawnPos); entity.visible = true;
+      entity.position.copy(entitySpawnPos);
+      entity.visible = MP.gameStarted ? MP.role === 'monster' : true;
       camera.position.set(playerPos.x, 1.65, playerPos.z); setCameraRotation(yaw, pitch, 0);
       document.getElementById('main-menu').classList.remove('open');
       document.getElementById('menu-ghost-bg').classList.remove('visible');
@@ -551,7 +600,7 @@
     }
 
     document.getElementById('watch-intro-btn').addEventListener('click', () => { initAudio(); switchToForestIntro(); });
-    document.getElementById('play-btn').addEventListener('click', () => { initAudio(); startPlay(); });
+    document.getElementById('play-btn').addEventListener('click', () => { initAudio(); MP.gameStarted = false; MP.role = 'solo'; MP.remoteMonsterPos = null; MP.remotePositions.clear(); startPlay(); });
     document.getElementById('multiplayer-mode-btn').addEventListener('click', () => {
       document.getElementById('main-menu').classList.remove('open');
       document.getElementById('menu-ghost-bg').classList.remove('visible');
@@ -582,7 +631,18 @@
 
     function isWall(x, z) { const r = 0.45; for (const [px, pz] of [[x-r,z-r],[x+r,z-r],[x-r,z+r],[x+r,z+r]]) { const gx = Math.round(px/CELL), gz = Math.round(pz/CELL); if (gz < 0 || gz >= GRID || gx < 0 || gx >= GRID || MAP[gz][gx] === 1) return true; } return false; }
     function triggerLose() { gameState = 'over'; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('jumpscare').style.display = 'flex'; playJumpscareSound(); setTimeout(() => { document.getElementById('jumpscare').style.display = 'none'; document.getElementById('end-title').textContent = 'انقطع التسجيل!'; document.getElementById('end-title').style.color = '#ff4d4d'; document.getElementById('end-msg').textContent = 'أمسك بك الكيان داخل الممرات...'; document.getElementById('end-screen').style.display = 'flex'; }, 1150); }
-    function triggerWin() { gameState = 'over'; document.exitPointerLock?.(); mobileControls.style.display = 'none'; try { if (MP.peer && MP.peer.id) { sessionStorage.setItem('br_mp_role', MP.isHost ? 'host' : 'guest'); sessionStorage.setItem('br_mp_room', MP.isHost ? MP.peer.id : (MP.conns[0]?.peer || '')); sessionStorage.setItem('br_mp_name', getMyName()); } } catch (_) {} document.getElementById('end-title').textContent = 'اكتمل المستوى 0!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'جاري الانتقال إلى Level 1 (الحمّام)...'; document.getElementById('end-screen').style.display = 'flex'; setTimeout(() => { window.location.href = 'level1.html'; }, 1500); }
+    function triggerWin() {
+      gameState = 'over'; document.exitPointerLock?.(); mobileControls.style.display = 'none';
+      if (MP.gameStarted) {
+        document.getElementById('end-title').textContent = MP.role === 'monster' ? 'فاز الوحش!' : 'نجوت من الوحش!';
+        document.getElementById('end-title').style.color = '#4dff88';
+        document.getElementById('end-msg').textContent = MP.role === 'monster' ? 'تمكن الوحش من الإمساك بالمستكشف.' : 'وصلت إلى المخرج بأمان.';
+        document.getElementById('end-screen').style.display = 'flex';
+        return;
+      }
+      try { if (MP.peer && MP.peer.id) { sessionStorage.setItem('br_mp_role', MP.isHost ? 'host' : 'guest'); sessionStorage.setItem('br_mp_room', MP.isHost ? MP.peer.id : (MP.conns[0]?.peer || '')); sessionStorage.setItem('br_mp_name', getMyName()); } } catch (_) {}
+      document.getElementById('end-title').textContent = 'اكتمل المستوى 0!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'جاري الانتقال إلى Level 1 (الحمّام)...'; document.getElementById('end-screen').style.display = 'flex'; setTimeout(() => { window.location.href = 'level1.html'; }, 1500);
+    }
 
     let lastRender = 0, frameCount = 0, fpsTimer = performance.now();
     function animate(now) {
@@ -599,16 +659,53 @@
         forward -= joyY; right += joyX; const moving = Math.hypot(forward, right) > 0.08;
         const wantsSprint = (keys['ShiftLeft'] || keys['ShiftRight'] || mobileSprinting) && moving && stamina > 5;
         const speed = wantsSprint ? 6.2 : 3.3; stamina = wantsSprint ? Math.max(0, stamina - 30*dt) : Math.min(100, stamina + 18*dt); document.getElementById('stamina-bar').style.width = stamina + '%';
-        if (wantsSprint) { breathTimer -= dt; if (breathTimer <= 0) { playBreathSound(1 - stamina/100); breathTimer = 0.55; } }
-        if (moving) { const len = Math.max(1, Math.hypot(forward, right)); forward /= len; right /= len; const dx = (-Math.sin(yaw)*forward + Math.cos(yaw)*right)*speed*dt, dz = (-Math.cos(yaw)*forward - Math.sin(yaw)*right)*speed*dt; if (!isWall(playerPos.x+dx, playerPos.z)) playerPos.x += dx; if (!isWall(playerPos.x, playerPos.z+dz)) playerPos.z += dz; bobTime += dt*(wantsSprint ? 13 : 8); stepTimer -= dt; if (stepTimer <= 0) { playFootstep(wantsSprint); stepTimer = wantsSprint ? 0.3 : 0.48; } }
-        const toP = new THREE.Vector3(playerPos.x - entity.position.x, 0, playerPos.z - entity.position.z), dist = toP.length(), danger = Math.max(0, Math.min(1, (11 - dist)/9));
-        camera.position.set(playerPos.x, 1.65 + (moving ? Math.sin(bobTime)*0.05 : 0), playerPos.z); setCameraRotation(yaw, pitch, 0);
-        entity.lookAt(playerPos.x, 0, playerPos.z);
-        if (dist > 0.2) { toP.normalize(); const ex = entity.position.x + toP.x*1.9*dt, ez = entity.position.z + toP.z*1.9*dt; if (!isWall(ex, entity.position.z)) entity.position.x = ex; if (!isWall(entity.position.x, ez)) entity.position.z = ez; }
-        monsterAnim += dt * 7; armL.rotation.x = Math.sin(monsterAnim)*0.5; armR.rotation.x = -Math.sin(monsterAnim)*0.5;
-        if (danger > 0.1) { heartbeatTimer -= dt; if (heartbeatTimer <= 0) { playHeartbeat(danger); heartbeatTimer = 0.5; } }
-        document.getElementById('danger-vignette').style.opacity = danger.toFixed(2);
-        if (dist < 1.2) triggerLose(); else if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 1.6) triggerWin();
+        if (wantsSprint && MP.role !== 'monster') { breathTimer -= dt; if (breathTimer <= 0) { playBreathSound(1 - stamina/100); breathTimer = 0.55; } }
+        if (MP.gameStarted && MP.role === 'monster') {
+          // الوحش يتحكم به اللاعب المختار، ولا توجد مطاردة آلية في اللعب الجماعي.
+          if (moving) {
+            const len = Math.max(1, Math.hypot(forward, right)); forward /= len; right /= len;
+            const monsterSpeed = wantsSprint ? 5.4 : 3.7;
+            const dx = (-Math.sin(yaw)*forward + Math.cos(yaw)*right)*monsterSpeed*dt;
+            const dz = (-Math.cos(yaw)*forward - Math.sin(yaw)*right)*monsterSpeed*dt;
+            if (!isWall(entity.position.x+dx, entity.position.z)) entity.position.x += dx;
+            if (!isWall(entity.position.x, entity.position.z+dz)) entity.position.z += dz;
+            bobTime += dt*8;
+          }
+          entity.rotation.y = yaw;
+          camera.position.set(entity.position.x + Math.sin(yaw)*3.2, 2.4, entity.position.z + Math.cos(yaw)*3.2);
+          camera.lookAt(entity.position.x, 1.2, entity.position.z);
+          monsterAnim += dt * 7; armL.rotation.x = Math.sin(monsterAnim)*0.5; armR.rotation.x = -Math.sin(monsterAnim)*0.5;
+          // تحقق من لمس المستكشف القريب، ثم أرسل نتيجة الإمساك.
+          for (const [pid, pos] of MP.remotePositions) {
+            if (Math.hypot(pos.x-entity.position.x, pos.z-entity.position.z) < 1.35) {
+              MP.conns.forEach(c => { if (c.open) c.send({ type: 'caught', by: getMyName() }); });
+              triggerWin(); break;
+            }
+          }
+          document.getElementById('danger-vignette').style.opacity = '0';
+        } else {
+          if (moving) {
+            const len = Math.max(1, Math.hypot(forward, right)); forward /= len; right /= len;
+            const dx = (-Math.sin(yaw)*forward + Math.cos(yaw)*right)*speed*dt, dz = (-Math.cos(yaw)*forward - Math.sin(yaw)*right)*speed*dt;
+            if (!isWall(playerPos.x+dx, playerPos.z)) playerPos.x += dx;
+            if (!isWall(playerPos.x, playerPos.z+dz)) playerPos.z += dz;
+            bobTime += dt*(wantsSprint ? 13 : 8); stepTimer -= dt;
+            if (stepTimer <= 0) { playFootstep(wantsSprint); stepTimer = wantsSprint ? 0.3 : 0.48; }
+          }
+          let monsterX = entity.position.x, monsterZ = entity.position.z;
+          if (MP.gameStarted && MP.remoteMonsterPos) { monsterX = MP.remoteMonsterPos.x; monsterZ = MP.remoteMonsterPos.z; }
+          const toP = new THREE.Vector3(playerPos.x-monsterX, 0, playerPos.z-monsterZ);
+          const dist = toP.length(), danger = Math.max(0, Math.min(1, (11-dist)/9));
+          camera.position.set(playerPos.x, 1.65 + (moving ? Math.sin(bobTime)*0.05 : 0), playerPos.z); setCameraRotation(yaw, pitch, 0);
+          if (!MP.gameStarted) {
+            entity.lookAt(playerPos.x, 0, playerPos.z);
+            if (dist > 0.2) { toP.normalize(); const ex = entity.position.x + toP.x*1.9*dt, ez = entity.position.z + toP.z*1.9*dt; if (!isWall(ex, entity.position.z)) entity.position.x = ex; if (!isWall(entity.position.x, ez)) entity.position.z = ez; }
+          }
+          if (danger > 0.1) { heartbeatTimer -= dt; if (heartbeatTimer <= 0) { playHeartbeat(danger); heartbeatTimer = 0.5; } }
+          document.getElementById('danger-vignette').style.opacity = danger.toFixed(2);
+          if (MP.gameStarted && MP.role === 'survivor' && dist < 1.35) triggerLose();
+          else if (Math.hypot(playerPos.x-exitPos.x, playerPos.z-exitPos.z) < 1.6) triggerWin();
+        }
       }
       renderer.render(scene, camera);
     }
