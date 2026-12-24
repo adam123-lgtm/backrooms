@@ -45,6 +45,14 @@
     #intro-gate h1 { font-size: 2.2rem; color: #f5df78; margin: 0 0 8px; letter-spacing: 3px; text-shadow: 0 0 18px rgba(245, 223, 120, 0.4); }
     #intro-gate p { color: #d6c989; max-width: 420px; margin: 0 0 24px; line-height: 1.7; }
 
+    #account-panel { width:min(420px,94vw); margin:0 0 16px; padding:14px; border:1px solid rgba(245,223,120,.38); border-radius:12px; background:rgba(0,0,0,.38); }
+    #account-panel button { cursor:pointer; border:0; border-radius:8px; padding:10px 14px; font-weight:bold; }
+    #google-login-btn { width:100%; background:#f5df78; color:#191607; }
+    #google-logout-btn { margin-top:8px; background:transparent; color:#f5df78; border:1px solid rgba(245,223,120,.4)!important; }
+    #account-status { color:#e6dca8; font-size:.85rem; margin:0 0 9px; line-height:1.5; overflow-wrap:anywhere; }
+    #account-note { color:#b9ad7b; font-size:.72rem; line-height:1.5; margin:9px 0 0; }
+
+
     #main-menu { position: fixed; top: 0; right: -460px; width: min(400px, 92vw); height: 100%; z-index: 50; background: linear-gradient(270deg, rgba(14, 12, 5, 0.96) 0%, rgba(14, 12, 5, 0.84) 78%, rgba(14, 12, 5, 0.0) 100%); border-left: 1px solid rgba(245, 223, 120, 0.28); padding: 28px 26px; display: flex; flex-direction: column; justify-content: center; transition: right 0.75s cubic-bezier(0.22, 1, 0.36, 1); font-family: 'Segoe UI', Tahoma, sans-serif; overflow-y: auto; }
     #main-menu.open { right: 0; }
     #menu-ghost-bg { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0; background: radial-gradient(circle at 28% 45%, rgba(140, 0, 0, 0.16) 0%, transparent 45%), radial-gradient(ellipse at 25% 38%, rgba(0, 0, 0, 0.85) 0%, transparent 25%); transition: opacity 0.6s; }
@@ -55,6 +63,10 @@
     .setting-item { background: rgba(0, 0, 0, 0.42); border: 1px solid rgba(245, 223, 120, 0.25); border-radius: 8px; padding: 8px 10px; }
     .setting-item label { display: block; font-size: 0.76rem; color: #e6dca8; margin-bottom: 4px; }
     .setting-item select { width: 100%; background: #19160a; color: #f5df78; border: 1px solid rgba(245, 223, 120, 0.35); border-radius: 6px; padding: 5px; font-size: 0.84rem; outline: none; }
+    .setting-item input[type=range] { width: 100%; accent-color: #d9be48; cursor: pointer; }
+    .range-line { display:flex; align-items:center; gap:8px; }
+    .range-line output { min-width:42px; color:#f5df78; font-size:.78rem; text-align:left; }
+    @media (max-width: 600px) { #main-menu { padding: 22px 18px; } #main-menu h1 { font-size:1.7rem; } #mp-bar { top:5px; gap:4px; font-size:.68rem; } #mp-bar input { width:80px; } #chat-box { bottom:8px; right:8px; width:min(260px,76vw); } #joystick-zone { width:112px; height:112px; left:16px; bottom:18px; } #sprint-btn { right:18px; bottom:22px; } #flash-btn { right:28px; bottom:112px; } }
     .btn { background: #d9be48; color: #191607; border: none; padding: 13px 28px; font-size: 1.05rem; font-weight: bold; border-radius: 10px; cursor: pointer; width: 100%; box-shadow: 0 6px 20px rgba(217, 190, 72, 0.3); }
     .btn:active { transform: scale(0.97); }
     .btn-secondary { background: rgba(0, 0, 0, 0.4); color: #f5df78; border: 1px solid rgba(245, 223, 120, 0.45); margin-top: 10px; padding: 10px; font-size: 0.9rem; box-shadow: none; }
@@ -116,6 +128,12 @@
   <div id="intro-gate">
     <h1>THE BACKROOMS</h1>
     <p>تسجيل كاميرا عُثر عليه في الغابة...<br>استخدم سماعات الرأس لتجربة الرعب الكاملة.</p>
+    <section id="account-panel" aria-label="حساب اللاعب">
+      <div id="account-status">الحساب: ضيف — سجّل الدخول لحفظ إعداداتك وتقدمك على السحابة.</div>
+      <button id="google-login-btn" type="button">الدخول باستخدام Google</button>
+      <button id="google-logout-btn" type="button" hidden>تسجيل الخروج</button>
+      <p id="account-note">يمكنك اللعب كضيف، لكن الحفظ السحابي يتطلب إعداد Firebase الخاص باللعبة.</p>
+    </section>
     <button id="watch-intro-btn" class="btn" style="max-width:260px;">تشغيل التسجيل</button>
   </div>
 
@@ -139,7 +157,9 @@
       <div class="setting-item"><label for="opt-fps">تحديد الـ FPS</label><select id="opt-fps"><option value="30">30 FPS</option><option value="60" selected>60 FPS</option><option value="0">مفتوح</option></select></div>
       <div class="setting-item"><label for="opt-fog">كثافة الضباب</label><select id="opt-fog"><option value="0.065">خفيف</option><option value="0.09" selected>متوسط</option><option value="0.125">كثيف</option></select></div>
       <div class="setting-item"><label for="opt-flash">قوة الكشاف</label><select id="opt-flash"><option value="2.2">خافت</option><option value="3.8" selected>عادي</option><option value="6.0">قوي</option></select></div>
-      <div class="setting-item" style="grid-column: span 2;"><label for="opt-sound">الصوت</label><select id="opt-sound"><option value="on" selected>مفعل</option><option value="off">صامت</option></select></div>
+      <div class="setting-item" style="grid-column: span 2;"><label for="opt-sound">الصوت العام</label><select id="opt-sound"><option value="on" selected>مفعل</option><option value="off">صامت</option></select></div>
+      <div class="setting-item" style="grid-column: span 2;"><label for="opt-volume">حدة / قوة الصوت</label><div class="range-line"><input id="opt-volume" type="range" min="0" max="100" value="65" step="1"><output id="volume-value">65%</output></div></div>
+      <div class="setting-item" style="grid-column: span 2;"><label for="opt-echo">صدى الصوت (Echo)</label><div class="range-line"><input id="opt-echo" type="range" min="0" max="80" value="28" step="1"><output id="echo-value">28%</output></div></div>
     </div>
     <button id="play-btn" class="btn">ابدأ الهروب</button>
     <button id="replay-intro-btn" class="btn btn-secondary">إعادة مشهد الغابة</button>
@@ -191,9 +211,14 @@
     const flashTarget = new THREE.Object3D(); flashTarget.position.set(0, -0.05, -5); camera.add(flashlight, flashTarget); flashlight.target = flashTarget;
 
     function setCameraRotation(y, x = 0, z = 0) { camera.rotation.order = 'YXZ'; camera.rotation.set(x, y, z); }
-    const optQuality = document.getElementById('opt-quality'), optFps = document.getElementById('opt-fps'), optFog = document.getElementById('opt-fog'), optFlash = document.getElementById('opt-flash'), optSound = document.getElementById('opt-sound');
-    function saveSettingsToStorage() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ quality: optQuality.value, fps: optFps.value, fog: optFog.value, flash: optFlash.value, sound: optSound.value })); } catch (_) {} }
-    function loadSettingsFromStorage() { try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); if (d.quality) optQuality.value = d.quality; if (d.fps) optFps.value = d.fps; if (d.fog) optFog.value = d.fog; if (d.flash) optFlash.value = d.flash; if (d.sound) optSound.value = d.sound; } catch (_) {} }
+    const optQuality = document.getElementById('opt-quality'), optFps = document.getElementById('opt-fps'), optFog = document.getElementById('opt-fog'), optFlash = document.getElementById('opt-flash'), optSound = document.getElementById('opt-sound'), optVolume = document.getElementById('opt-volume'), optEcho = document.getElementById('opt-echo');
+    function saveSettingsToStorage() {
+      const settings = { quality: optQuality.value, fps: optFps.value, fog: optFog.value, flash: optFlash.value, sound: optSound.value, volume: optVolume.value, echo: optEcho.value };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
+      window.dispatchEvent(new CustomEvent('br:settings-changed', { detail: settings }));
+    }
+    function loadSettingsFromStorage() { try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); if (d.quality) optQuality.value = d.quality; if (d.fps) optFps.value = d.fps; if (d.fog) optFog.value = d.fog; if (d.flash) optFlash.value = d.flash; if (d.sound) optSound.value = d.sound; if (d.volume !== undefined) optVolume.value = d.volume; if (d.echo !== undefined) optEcho.value = d.echo; } catch (_) {} }
+    function updateAudioLabels() { document.getElementById('volume-value').textContent = optVolume.value + '%'; document.getElementById('echo-value').textContent = optEcho.value + '%'; }
 
     function makeTexture(size, drawFn, repeat = 1) {
       const c = document.createElement('canvas'); c.width = size; c.height = size; const ctx = c.getContext('2d'); drawFn(ctx, size);
@@ -388,27 +413,109 @@
     window.addEventListener('beforeunload', () => { MP.conns.forEach(c => { try { if (c.open) c.send({ type: 'bye' }); } catch (_) {} }); });
     setInterval(() => { if (gameState !== 'play' || !MP.conns.length) return; MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch }); }); }, 80);
 
+    // نظام صوت موحد: مستوى الصوت + صدى قابل للتعديل من القائمة.
     let audioCtx = null, humGain = null, heartbeatTimer = 0, breathTimer = 0;
-    function initAudio() { if (!soundEnabled) return; if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; audioCtx = new AC(); const osc = audioCtx.createOscillator(); humGain = audioCtx.createGain(); osc.type = 'sawtooth'; osc.frequency.value = 58; humGain.gain.value = 0; osc.connect(humGain); humGain.connect(audioCtx.destination); osc.start(); }
-    function playBreathSound(f = 0.5) { if (!audioCtx || !soundEnabled) return; const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.24), buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.sin((i/len)*Math.PI); const s = audioCtx.createBufferSource(); s.buffer = buf; const g = audioCtx.createGain(); g.gain.setValueAtTime(0.08 + f*0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.24); s.connect(g); g.connect(audioCtx.destination); s.start(now); }
-    function playClickSound() { if (!audioCtx || !soundEnabled) return; const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'square'; o.frequency.setValueAtTime(950, now); o.frequency.exponentialRampToValueAtTime(280, now+0.035); g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.04); o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+0.045); }
-    function playFootstep(s) { if (!audioCtx || !soundEnabled) return; const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.06), buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.exp(-i/(len*0.3)); const src = audioCtx.createBufferSource(); src.buffer = buf; const g = audioCtx.createGain(); g.gain.setValueAtTime(s ? 0.16 : 0.1, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.06); src.connect(g); g.connect(audioCtx.destination); src.start(now); }
-    function playHeartbeat(i) { if (!audioCtx || !soundEnabled) return; const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(68, now); o.frequency.exponentialRampToValueAtTime(36, now+0.16); g.gain.setValueAtTime(0.26*i, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.18); o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+0.19); }
-    function playJumpscareSound() { if (!audioCtx || !soundEnabled) return; const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(780, now); o.frequency.exponentialRampToValueAtTime(60, now+1.0); g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now+1.05); o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+1.1); }
+    let masterGain = null, echoDelay = null, echoFeedback = null, echoWet = null;
+    let audioCompressor = null;
+    function setupAudioBus() {
+      if (!audioCtx || masterGain) return;
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = soundEnabled ? Number(optVolume.value) / 100 : 0;
+      audioCompressor = audioCtx.createDynamicsCompressor();
+      audioCompressor.threshold.value = -18;
+      audioCompressor.knee.value = 18;
+      audioCompressor.ratio.value = 4;
+      audioCompressor.attack.value = 0.004;
+      audioCompressor.release.value = 0.18;
+      echoDelay = audioCtx.createDelay(1.2);
+      echoDelay.delayTime.value = 0.32;
+      echoFeedback = audioCtx.createGain();
+      echoWet = audioCtx.createGain();
+      echoFeedback.gain.value = 0.24;
+      echoWet.gain.value = Number(optEcho.value) / 100 * 0.55;
+      echoDelay.connect(echoFeedback);
+      echoFeedback.connect(echoDelay);
+      echoDelay.connect(echoWet);
+      echoWet.connect(masterGain);
+      masterGain.connect(audioCompressor);
+      audioCompressor.connect(audioCtx.destination);
+    }
+    function connectGameSound(node) {
+      if (!audioCtx || !node) return;
+      setupAudioBus();
+      node.connect(masterGain);       // الصوت الأصلي
+      node.connect(echoDelay);        // نسخة تتكرر بتأخير لصناعة الصدى
+    }
+    function updateAudioSettings() {
+      updateAudioLabels();
+      if (!audioCtx) return;
+      setupAudioBus();
+      const now = audioCtx.currentTime;
+      masterGain.gain.setTargetAtTime(soundEnabled ? Number(optVolume.value) / 100 : 0, now, 0.04);
+      echoWet.gain.setTargetAtTime(Number(optEcho.value) / 100 * 0.55, now, 0.05);
+    }
+    function initAudio() {
+      if (!soundEnabled) return;
+      if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); updateAudioSettings(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { showToast('متصفحك لا يدعم مؤثرات Web Audio'); return; }
+      audioCtx = new AC(); setupAudioBus();
+      const osc = audioCtx.createOscillator(); humGain = audioCtx.createGain();
+      osc.type = 'sawtooth'; osc.frequency.value = 58; humGain.gain.value = 0;
+      osc.connect(humGain); connectGameSound(humGain); osc.start();
+    }
+    function playBreathSound(f = 0.5) {
+      if (!audioCtx || !soundEnabled) return;
+      const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.24), buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.sin((i/len)*Math.PI);
+      const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = buf;
+      g.gain.setValueAtTime(0.08 + f*0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.24);
+      src.connect(g); connectGameSound(g); src.start(now);
+    }
+    function playClickSound() {
+      if (!audioCtx || !soundEnabled) return;
+      const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'square'; o.frequency.setValueAtTime(950, now); o.frequency.exponentialRampToValueAtTime(280, now+0.035);
+      g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.04);
+      o.connect(g); connectGameSound(g); o.start(now); o.stop(now+0.045);
+    }
+    function playFootstep(s) {
+      if (!audioCtx || !soundEnabled) return;
+      const now = audioCtx.currentTime, len = Math.floor(audioCtx.sampleRate * 0.06), buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random()*2-1)*Math.exp(-i/(len*0.3));
+      const src = audioCtx.createBufferSource(), g = audioCtx.createGain(); src.buffer = buf;
+      g.gain.setValueAtTime(s ? 0.16 : 0.1, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.06);
+      src.connect(g); connectGameSound(g); src.start(now);
+    }
+    function playHeartbeat(i) {
+      if (!audioCtx || !soundEnabled) return;
+      const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(68, now); o.frequency.exponentialRampToValueAtTime(36, now+0.16);
+      g.gain.setValueAtTime(0.26*i, now); g.gain.exponentialRampToValueAtTime(0.001, now+0.18);
+      o.connect(g); connectGameSound(g); o.start(now); o.stop(now+0.19);
+    }
+    function playJumpscareSound() {
+      if (!audioCtx || !soundEnabled) return;
+      const now = audioCtx.currentTime, o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(780, now); o.frequency.exponentialRampToValueAtTime(60, now+1.0);
+      g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now+1.05);
+      o.connect(g); connectGameSound(g); o.start(now); o.stop(now+1.1);
+    }
     function playerSpeak(text, urgent = false) { const el = document.getElementById('intro-caption'); el.textContent = text; el.style.display = text ? 'block' : 'none'; if (soundEnabled && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-SA'; u.rate = urgent ? 1.15 : 0.96; window.speechSynthesis.speak(u); } catch (_) {} } }
 
     function switchToForestIntro() { gameState = 'forest'; introTimer = 0; spokenLine1 = false; document.getElementById('intro-gate').style.display = 'none'; document.getElementById('main-menu').classList.remove('open'); document.getElementById('menu-ghost-bg').classList.remove('visible'); document.getElementById('end-screen').style.display = 'none'; document.getElementById('flash-overlay').style.opacity = '0'; document.getElementById('vhs-hud').style.display = 'block'; document.getElementById('forest-voice-btn').style.display = 'block'; document.getElementById('stamina-hud').style.display = 'none'; document.getElementById('crosshair').style.display = 'none'; scene.background = new THREE.Color(0x070a06); scene.fog = new THREE.FogExp2(0x070a06, 0.085); buildForest(); if (backroomsGroup) backroomsGroup.visible = false; forestGroup.visible = true; entity.visible = false; camera.position.set(0, 1.7, 2); setCameraRotation(0, 0, 0); playerSpeak('هل هناك أحد هنا؟ الغابة مظلمة جداً...', false); }
     function switchToBackroomsMenu() { gameState = 'menu'; document.getElementById('intro-caption').style.display = 'none'; document.getElementById('forest-voice-btn').style.display = 'none'; document.getElementById('flash-overlay').style.opacity = '0'; if (forestGroup) forestGroup.visible = false; if (!backroomsGroup) buildBackrooms(currentMazeSeed); backroomsGroup.visible = true; entity.visible = true; entity.position.set(spawnPos.x + 12, 0, spawnPos.z); scene.background = new THREE.Color(0x1a1608); scene.fog = new THREE.FogExp2(0x1a1608, parseFloat(optFog.value)); camera.position.set(spawnPos.x, 1.65, spawnPos.z); setCameraRotation(-Math.PI / 2, 0, 0); document.getElementById('main-menu').classList.add('open'); document.getElementById('menu-ghost-bg').classList.add('visible'); }
-    function applySettings() { saveSettingsToStorage(); targetFPS = parseInt(optFps.value, 10); flashPower = parseFloat(optFlash.value); soundEnabled = optSound.value === 'on'; renderer.setPixelRatio(optQuality.value === 'low' ? 0.75 : (optQuality.value === 'medium' ? 1 : Math.min(window.devicePixelRatio || 1, 2))); renderer.setSize(window.innerWidth, window.innerHeight); scene.fog = new THREE.FogExp2(0x1a1608, parseFloat(optFog.value)); flashlight.intensity = flashlightOn ? flashPower : 0; }
+    function applySettings() { soundEnabled = optSound.value === 'on'; targetFPS = parseInt(optFps.value, 10); flashPower = parseFloat(optFlash.value); renderer.setPixelRatio(optQuality.value === 'low' ? 0.75 : (optQuality.value === 'medium' ? 1 : Math.min(window.devicePixelRatio || 1, 2))); renderer.setSize(window.innerWidth, window.innerHeight); scene.fog = new THREE.FogExp2(0x1a1608, parseFloat(optFog.value)); flashlight.intensity = flashlightOn ? flashPower : 0; updateAudioSettings(); saveSettingsToStorage(); }
     [optQuality, optFps, optFog, optFlash, optSound].forEach(el => el.addEventListener('change', applySettings));
+    [optVolume, optEcho].forEach(el => el.addEventListener('input', () => { updateAudioSettings(); saveSettingsToStorage(); }));
 
     let yaw = -Math.PI / 2, pitch = 0, stamina = 100, bobTime = 0, stepTimer = 0, monsterAnim = 0;
     const keys = {}; let joyX = 0, joyY = 0, mobileSprinting = false; const playerPos = new THREE.Vector3();
     function startPlay() { applySettings(); if (!backroomsGroup) buildBackrooms(currentMazeSeed); playerPos.copy(spawnPos); yaw = -Math.PI / 2; pitch = 0; stamina = 100; entity.position.copy(entitySpawnPos); entity.visible = true; camera.position.set(playerPos.x, 1.65, playerPos.z); setCameraRotation(yaw, pitch, 0); document.getElementById('main-menu').classList.remove('open'); document.getElementById('menu-ghost-bg').classList.remove('visible'); document.getElementById('end-screen').style.display = 'none'; document.getElementById('forest-voice-btn').style.display = 'none'; document.getElementById('stamina-hud').style.display = 'block'; document.getElementById('crosshair').style.display = 'block'; if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) mobileControls.style.display = 'block'; gameState = 'play'; }
 
     document.getElementById('watch-intro-btn').addEventListener('click', () => { initAudio(); switchToForestIntro(); });
-    document.getElementById('play-btn').addEventListener('click', startPlay);
-    document.getElementById('replay-intro-btn').addEventListener('click', switchToForestIntro);
+    document.getElementById('play-btn').addEventListener('click', () => { initAudio(); startPlay(); });
+    document.getElementById('replay-intro-btn').addEventListener('click', () => { initAudio(); switchToForestIntro(); });
     document.getElementById('restart-btn').addEventListener('click', () => { if (MP.isHost) { currentMazeSeed = (Date.now() % 1000000000) + 1; MP.conns.forEach(c => { if (c.open) c.send({ type: 'seed', seed: currentMazeSeed }); }); } buildBackrooms(currentMazeSeed); startPlay(); });
     document.getElementById('back-menu-btn').addEventListener('click', () => { document.getElementById('end-screen').style.display = 'none'; switchToBackroomsMenu(); });
 
@@ -432,7 +539,7 @@
 
     function isWall(x, z) { const r = 0.45; for (const [px, pz] of [[x-r,z-r],[x+r,z-r],[x-r,z+r],[x+r,z+r]]) { const gx = Math.round(px/CELL), gz = Math.round(pz/CELL); if (gz < 0 || gz >= GRID || gx < 0 || gx >= GRID || MAP[gz][gx] === 1) return true; } return false; }
     function triggerLose() { gameState = 'over'; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('jumpscare').style.display = 'flex'; playJumpscareSound(); setTimeout(() => { document.getElementById('jumpscare').style.display = 'none'; document.getElementById('end-title').textContent = 'انقطع التسجيل!'; document.getElementById('end-title').style.color = '#ff4d4d'; document.getElementById('end-msg').textContent = 'أمسك بك الكيان داخل الممرات...'; document.getElementById('end-screen').style.display = 'flex'; }, 1150); }
-    function triggerWin() { gameState = 'over'; document.exitPointerLock?.(); mobileControls.style.display = 'none'; try { if (MP.peer && MP.peer.id) { sessionStorage.setItem('br_mp_role', MP.isHost ? 'host' : 'guest'); sessionStorage.setItem('br_mp_room', MP.isHost ? MP.peer.id : (MP.conns[0]?.peer || '')); sessionStorage.setItem('br_mp_name', getMyName()); } } catch (_) {} document.getElementById('end-title').textContent = 'اكتمل المستوى 0!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'جاري الانتقال إلى Level 1 (الحمّام)...'; document.getElementById('end-screen').style.display = 'flex'; setTimeout(() => { window.location.href = 'level1.html'; }, 1500); }
+    function triggerWin() { gameState = 'over'; window.dispatchEvent(new CustomEvent('br:level-complete', { detail: { level: 0 } })); document.exitPointerLock?.(); mobileControls.style.display = 'none'; try { if (MP.peer && MP.peer.id) { sessionStorage.setItem('br_mp_role', MP.isHost ? 'host' : 'guest'); sessionStorage.setItem('br_mp_room', MP.isHost ? MP.peer.id : (MP.conns[0]?.peer || '')); sessionStorage.setItem('br_mp_name', getMyName()); } } catch (_) {} document.getElementById('end-title').textContent = 'اكتمل المستوى 0!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'جاري الانتقال إلى Level 1 (الحمّام)...'; document.getElementById('end-screen').style.display = 'flex'; setTimeout(() => { window.location.href = 'level1.html'; }, 1500); }
 
     let lastRender = 0, frameCount = 0, fpsTimer = performance.now();
     function animate(now) {
@@ -463,8 +570,170 @@
       renderer.render(scene, camera);
     }
 
-    loadSettingsFromStorage(); applySettings(); buildForest(); requestAnimationFrame(animate);
+    loadSettingsFromStorage(); updateAudioLabels(); applySettings(); buildForest(); requestAnimationFrame(animate);
     window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
   </script>
+
+  <script type="module">
+    /*
+      إعداد Firebase مرة واحدة:
+      1) أنشئ مشروعاً من https://console.firebase.google.com/
+      2) أضف Web App وانسخ firebaseConfig وضع القيم مكان YOUR_...
+      3) Authentication > Sign-in method > فعّل Google.
+      4) Firestore Database > Create database.
+      5) Authentication > Settings > Authorized domains: أضف localhost أو نطاق موقعك.
+      لا تضع أي مفاتيح خدمة خاصة أو كلمات مرور في هذا الملف.
+    */
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+    import {
+      getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    const statusEl = document.getElementById("account-status");
+    const noteEl = document.getElementById("account-note");
+    const loginBtn = document.getElementById("google-login-btn");
+    const logoutBtn = document.getElementById("google-logout-btn");
+    const mpNameInput = document.getElementById("mp-name");
+    const requiredConfig = Object.values(firebaseConfig).every(v => v && !v.startsWith("YOUR_"));
+    let auth = null, db = null, currentUser = null, saveTimer = null, loadingCloud = false;
+
+    function setStatus(message) { statusEl.textContent = message; }
+    function readSettings() {
+      return {
+        quality: document.getElementById("opt-quality").value,
+        fps: document.getElementById("opt-fps").value,
+        fog: document.getElementById("opt-fog").value,
+        flash: document.getElementById("opt-flash").value,
+        sound: document.getElementById("opt-sound").value,
+        volume: document.getElementById("opt-volume").value,
+        echo: document.getElementById("opt-echo").value
+      };
+    }
+    function applySettings(settings) {
+      if (!settings || typeof settings !== "object") return;
+      const ids = {
+        quality: "opt-quality", fps: "opt-fps", fog: "opt-fog",
+        flash: "opt-flash", sound: "opt-sound", volume: "opt-volume", echo: "opt-echo"
+      };
+      loadingCloud = true;
+      for (const [key, id] of Object.entries(ids)) {
+        if (settings[key] !== undefined) document.getElementById(id).value = String(settings[key]);
+      }
+      for (const id of ["opt-quality", "opt-fps", "opt-fog", "opt-flash", "opt-sound"]) {
+        document.getElementById(id).dispatchEvent(new Event("change"));
+      }
+      for (const id of ["opt-volume", "opt-echo"]) {
+        document.getElementById(id).dispatchEvent(new Event("input"));
+      }
+      loadingCloud = false;
+    }
+    function saveCloud(extra = {}) {
+      if (!currentUser || !db || loadingCloud) return;
+      const payload = {
+        displayName: currentUser.displayName || "Explorer",
+        email: currentUser.email || "",
+        settings: readSettings(),
+        lastPlayedAt: serverTimestamp(),
+        ...extra
+      };
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        try {
+          await setDoc(doc(db, "users", currentUser.uid, "gameSaves", "backrooms"), payload, { merge: true });
+          noteEl.textContent = "الحفظ السحابي يعمل — تتم مزامنة إعداداتك وتقدمك مع حسابك.";
+        } catch (error) {
+          console.error("Cloud save failed:", error);
+          noteEl.textContent = "تعذر الحفظ السحابي. تحقق من إعدادات Firestore واتصال الإنترنت.";
+        }
+      }, 450);
+    }
+
+    loginBtn.addEventListener("click", async () => {
+      if (!requiredConfig) {
+        setStatus("لم يتم ربط Firebase بعد. أكمل إعداد firebaseConfig داخل الملف أولاً.");
+        noteEl.textContent = "اتبع خطوات إعداد Firebase المكتوبة داخل كود اللعبة، ثم أعد رفع الملف إلى موقع HTTPS أو شغّله عبر localhost.";
+        return;
+      }
+      try {
+        loginBtn.disabled = true;
+        setStatus("جارٍ فتح نافذة تسجيل الدخول...");
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: "select_account" });
+        await signInWithPopup(auth, provider);
+      } catch (error) {
+        console.error("Google sign-in failed:", error);
+        setStatus("تعذر تسجيل الدخول: " + (error.code || error.message));
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      if (!auth) return;
+      try { await signOut(auth); }
+      catch (error) { setStatus("تعذر تسجيل الخروج: " + (error.code || error.message)); }
+    });
+
+    window.addEventListener("br:settings-changed", () => saveCloud());
+    window.addEventListener("br:level-complete", event => {
+      const level = Number(event.detail?.level ?? 0);
+      saveCloud({ level0Completed: true, highestLevel: Math.max(1, level + 1) });
+    });
+
+    if (!requiredConfig) {
+      loginBtn.title = "أضف إعدادات Firebase أولاً";
+      noteEl.textContent = "تسجيل الدخول غير مفعّل بعد: ضع إعدادات مشروع Firebase في firebaseConfig داخل هذا الملف.";
+    } else {
+      try {
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        onAuthStateChanged(auth, async user => {
+          currentUser = user;
+          if (!user) {
+            setStatus("الحساب: ضيف — يمكنك تسجيل الدخول بحساب Google.");
+            loginBtn.hidden = false;
+            logoutBtn.hidden = true;
+            return;
+          }
+          loginBtn.hidden = true;
+          logoutBtn.hidden = false;
+          setStatus("مرحباً، " + (user.displayName || user.email || "لاعب"));
+          if (user.displayName) mpNameInput.value = user.displayName.slice(0, 16);
+          try {
+            const snap = await getDoc(doc(db, "users", user.uid, "gameSaves", "backrooms"));
+            if (snap.exists()) {
+              const saved = snap.data();
+              applySettings(saved.settings);
+              if (saved.displayName) mpNameInput.value = String(saved.displayName).slice(0, 16);
+              noteEl.textContent = "تم تحميل إعداداتك المحفوظة من حساب Google.";
+            } else {
+              noteEl.textContent = "تم ربط حسابك. سيُحفظ تقدمك وإعداداتك تلقائياً.";
+              saveCloud({ highestLevel: 0, level0Completed: false });
+            }
+          } catch (error) {
+            console.error("Cloud load failed:", error);
+            noteEl.textContent = "تم تسجيل الدخول، لكن تعذر تحميل الحفظ. تحقق من قواعد Firestore.";
+          }
+        });
+      } catch (error) {
+        console.error("Firebase initialization failed:", error);
+        setStatus("تعذر تشغيل Firebase. راجع إعدادات المشروع.");
+      }
+    }
+  </script>
+
 </body>
 </html>
