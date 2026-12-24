@@ -45,14 +45,6 @@
     #intro-gate h1 { font-size: 2.2rem; color: #f5df78; margin: 0 0 8px; letter-spacing: 3px; text-shadow: 0 0 18px rgba(245, 223, 120, 0.4); }
     #intro-gate p { color: #d6c989; max-width: 420px; margin: 0 0 24px; line-height: 1.7; }
 
-    #account-panel { width:min(420px,94vw); margin:0 0 16px; padding:14px; border:1px solid rgba(245,223,120,.38); border-radius:12px; background:rgba(0,0,0,.38); }
-    #account-panel button { cursor:pointer; border:0; border-radius:8px; padding:10px 14px; font-weight:bold; }
-    #google-login-btn { width:100%; background:#f5df78; color:#191607; }
-    #google-logout-btn { margin-top:8px; background:transparent; color:#f5df78; border:1px solid rgba(245,223,120,.4)!important; }
-    #account-status { color:#e6dca8; font-size:.85rem; margin:0 0 9px; line-height:1.5; overflow-wrap:anywhere; }
-    #account-note { color:#b9ad7b; font-size:.72rem; line-height:1.5; margin:9px 0 0; }
-
-
     #main-menu { position: fixed; top: 0; right: -460px; width: min(400px, 92vw); height: 100%; z-index: 50; background: linear-gradient(270deg, rgba(14, 12, 5, 0.96) 0%, rgba(14, 12, 5, 0.84) 78%, rgba(14, 12, 5, 0.0) 100%); border-left: 1px solid rgba(245, 223, 120, 0.28); padding: 28px 26px; display: flex; flex-direction: column; justify-content: center; transition: right 0.75s cubic-bezier(0.22, 1, 0.36, 1); font-family: 'Segoe UI', Tahoma, sans-serif; overflow-y: auto; }
     #main-menu.open { right: 0; }
     #menu-ghost-bg { position: fixed; inset: 0; pointer-events: none; z-index: 4; opacity: 0; background: radial-gradient(circle at 28% 45%, rgba(140, 0, 0, 0.16) 0%, transparent 45%), radial-gradient(ellipse at 25% 38%, rgba(0, 0, 0, 0.85) 0%, transparent 25%); transition: opacity 0.6s; }
@@ -128,12 +120,6 @@
   <div id="intro-gate">
     <h1>THE BACKROOMS</h1>
     <p>تسجيل كاميرا عُثر عليه في الغابة...<br>استخدم سماعات الرأس لتجربة الرعب الكاملة.</p>
-    <section id="account-panel" aria-label="حساب اللاعب">
-      <div id="account-status">الحساب: ضيف — سجّل الدخول لحفظ إعداداتك وتقدمك على السحابة.</div>
-      <button id="google-login-btn" type="button">الدخول باستخدام Google</button>
-      <button id="google-logout-btn" type="button" hidden>تسجيل الخروج</button>
-      <p id="account-note">يمكنك اللعب كضيف، لكن الحفظ السحابي يتطلب إعداد Firebase الخاص باللعبة.</p>
-    </section>
     <button id="watch-intro-btn" class="btn" style="max-width:260px;">تشغيل التسجيل</button>
   </div>
 
@@ -162,6 +148,7 @@
       <div class="setting-item" style="grid-column: span 2;"><label for="opt-echo">صدى الصوت (Echo)</label><div class="range-line"><input id="opt-echo" type="range" min="0" max="80" value="28" step="1"><output id="echo-value">28%</output></div></div>
     </div>
     <button id="play-btn" class="btn">ابدأ الهروب</button>
+    <button id="multiplayer-mode-btn" class="btn btn-secondary" style="margin-top:10px;">اللعب الجماعي — اختر الوحش والمدة</button>
     <button id="replay-intro-btn" class="btn btn-secondary">إعادة مشهد الغابة</button>
     <div class="controls-hint"><b>الحاسوب:</b> ZQSD/WASD/الأسهم • Shift للركض • F للكشاف • V للتحدث</div>
   </aside>
@@ -212,11 +199,7 @@
 
     function setCameraRotation(y, x = 0, z = 0) { camera.rotation.order = 'YXZ'; camera.rotation.set(x, y, z); }
     const optQuality = document.getElementById('opt-quality'), optFps = document.getElementById('opt-fps'), optFog = document.getElementById('opt-fog'), optFlash = document.getElementById('opt-flash'), optSound = document.getElementById('opt-sound'), optVolume = document.getElementById('opt-volume'), optEcho = document.getElementById('opt-echo');
-    function saveSettingsToStorage() {
-      const settings = { quality: optQuality.value, fps: optFps.value, fog: optFog.value, flash: optFlash.value, sound: optSound.value, volume: optVolume.value, echo: optEcho.value };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
-      window.dispatchEvent(new CustomEvent('br:settings-changed', { detail: settings }));
-    }
+    function saveSettingsToStorage() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ quality: optQuality.value, fps: optFps.value, fog: optFog.value, flash: optFlash.value, sound: optSound.value, volume: optVolume.value, echo: optEcho.value })); } catch (_) {} }
     function loadSettingsFromStorage() { try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); if (d.quality) optQuality.value = d.quality; if (d.fps) optFps.value = d.fps; if (d.fog) optFog.value = d.fog; if (d.flash) optFlash.value = d.flash; if (d.sound) optSound.value = d.sound; if (d.volume !== undefined) optVolume.value = d.volume; if (d.echo !== undefined) optEcho.value = d.echo; } catch (_) {} }
     function updateAudioLabels() { document.getElementById('volume-value').textContent = optVolume.value + '%'; document.getElementById('echo-value').textContent = optEcho.value + '%'; }
 
@@ -330,8 +313,7 @@
       return g;
     }
 
-    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), isHost: false, localStream: null, micOn: false, lastMonsterSync: 0 };
-    let monsterNetworkTarget = null;
+    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), isHost: false, localStream: null, micOn: false };
     const mpStatusEl = document.getElementById('mp-status'), chatMessagesEl = document.getElementById('chat-messages'), toastEl = document.getElementById('mp-toast');
     let toastTimer = null;
     function showToast(t) { toastEl.textContent = t; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3600); }
@@ -351,15 +333,13 @@
         if (!MP.conns.includes(conn)) MP.conns.push(conn);
         mpStatusEl.textContent = `متصل (${MP.conns.length})`;
         conn.send({ type: 'hello', name: getMyName() });
-        if (MP.isHost) { if (!backroomsGroup) buildBackrooms(currentMazeSeed); conn.send({ type: 'world', seed: currentMazeSeed, monster: { x: entity.position.x, z: entity.position.z } }); }
+        if (MP.isHost && backroomsGroup) conn.send({ type: 'seed', seed: currentMazeSeed });
         if (MP.micOn && MP.localStream) callPeerWithMic(conn.peer);
       });
       conn.on('data', (msg) => {
         if (!msg || typeof msg !== 'object') return;
         if (msg.type === 'hello') { MP.remoteNames.set(conn.peer, (msg.name || 'Explorer').slice(0, 16)); getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer)); appendChat('', `${MP.remoteNames.get(conn.peer)} انضم إلى الغرفة`, true); }
-        else if ((msg.type === 'seed' || msg.type === 'world') && typeof msg.seed === 'number') { buildBackrooms(msg.seed); if (gameState === 'play') playerPos.copy(spawnPos); if (msg.monster && !MP.isHost) entity.position.set(msg.monster.x, 0, msg.monster.z); entity.visible = true; }
-        else if (msg.type === 'monster' && !MP.isHost && Number.isFinite(msg.x) && Number.isFinite(msg.z)) { entity.position.set(msg.x, 0, msg.z); entity.rotation.y = msg.yaw || 0; }
-        else if (msg.type === 'caught' && msg.playerId === MP.peer?.id && gameState === 'play') triggerLose();
+        else if (msg.type === 'seed' && typeof msg.seed === 'number') { buildBackrooms(msg.seed); if (gameState === 'play') { playerPos.copy(spawnPos); entity.position.copy(entitySpawnPos); } }
         else if (msg.type === 'pos' && typeof msg.x === 'number') {
           const m = getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
           const moved = Math.hypot(msg.x - m.userData.lastX, msg.z - m.userData.lastZ) > 0.015;
@@ -386,8 +366,7 @@
             m.userData.lLeg.rotation.x *= 0.85; m.userData.rLeg.rotation.x *= 0.85;
           }
           m.userData.lastX = msg.x; m.userData.lastZ = msg.z; m.userData.lastYaw = targetYaw;
-          if (MP.isHost) MP.conns.forEach(other => { if (other !== conn && other.open) other.send(msg); });
-        } else if (msg.type === 'chat') { appendChat(msg.name || 'لاعب', String(msg.text || '').slice(0, 160)); if (MP.isHost) MP.conns.forEach(other => { if (other !== conn && other.open) other.send(msg); }); }
+        } else if (msg.type === 'chat') appendChat(msg.name || 'لاعب', msg.text.slice(0, 160));
         else if (msg.type === 'bye') handlePlayerLeft(conn.peer);
       });
       conn.on('close', () => { MP.conns = MP.conns.filter(c => c !== conn); handlePlayerLeft(conn.peer); mpStatusEl.textContent = MP.conns.length ? `متصل (${MP.conns.length})` : 'غير متصل'; });
@@ -404,7 +383,7 @@
       MP.peer.on('error', err => { mpStatusEl.textContent = `خطأ: ${err.type || 'P2P'}`; });
     }
 
-    document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = (Date.now() % 1000000000) + 1; buildBackrooms(currentMazeSeed); entity.position.copy(entitySpawnPos); entity.visible = true; initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); });
+    document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = (Date.now() % 1000000000) + 1; initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); });
     document.getElementById('mp-join').addEventListener('click', () => { const id = document.getElementById('mp-join-id').value.trim(); if (!id) return; MP.isHost = false; if (!MP.peer) initPeer(); const w = () => { if (!MP.peer || !MP.peer.open) return setTimeout(w, 250); bindConn(MP.peer.connect(id, { reliable: true })); }; w(); });
     document.getElementById('mp-mic').addEventListener('click', async () => {
       const btn = document.getElementById('mp-mic');
@@ -415,10 +394,7 @@
     document.getElementById('chat-send').addEventListener('click', sendChat);
     document.getElementById('chat-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); });
     window.addEventListener('beforeunload', () => { MP.conns.forEach(c => { try { if (c.open) c.send({ type: 'bye' }); } catch (_) {} }); });
-    setInterval(() => { if (gameState !== 'play' || !MP.conns.length) return;
-      MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch }); });
-      if (MP.isHost) MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', x: entity.position.x, z: entity.position.z, yaw: entity.rotation.y }); });
-    }, 80);
+    setInterval(() => { if (gameState !== 'play' || !MP.conns.length) return; MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch }); }); }, 80);
 
     // نظام صوت موحد: مستوى الصوت + صدى قابل للتعديل من القائمة.
     let audioCtx = null, humGain = null, heartbeatTimer = 0, breathTimer = 0;
@@ -522,6 +498,7 @@
 
     document.getElementById('watch-intro-btn').addEventListener('click', () => { initAudio(); switchToForestIntro(); });
     document.getElementById('play-btn').addEventListener('click', () => { initAudio(); startPlay(); });
+    document.getElementById('multiplayer-mode-btn').addEventListener('click', () => { window.location.href = 'Game.html'; });
     document.getElementById('replay-intro-btn').addEventListener('click', () => { initAudio(); switchToForestIntro(); });
     document.getElementById('restart-btn').addEventListener('click', () => { if (MP.isHost) { currentMazeSeed = (Date.now() % 1000000000) + 1; MP.conns.forEach(c => { if (c.open) c.send({ type: 'seed', seed: currentMazeSeed }); }); } buildBackrooms(currentMazeSeed); startPlay(); });
     document.getElementById('back-menu-btn').addEventListener('click', () => { document.getElementById('end-screen').style.display = 'none'; switchToBackroomsMenu(); });
@@ -546,7 +523,7 @@
 
     function isWall(x, z) { const r = 0.45; for (const [px, pz] of [[x-r,z-r],[x+r,z-r],[x-r,z+r],[x+r,z+r]]) { const gx = Math.round(px/CELL), gz = Math.round(pz/CELL); if (gz < 0 || gz >= GRID || gx < 0 || gx >= GRID || MAP[gz][gx] === 1) return true; } return false; }
     function triggerLose() { gameState = 'over'; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('jumpscare').style.display = 'flex'; playJumpscareSound(); setTimeout(() => { document.getElementById('jumpscare').style.display = 'none'; document.getElementById('end-title').textContent = 'انقطع التسجيل!'; document.getElementById('end-title').style.color = '#ff4d4d'; document.getElementById('end-msg').textContent = 'أمسك بك الكيان داخل الممرات...'; document.getElementById('end-screen').style.display = 'flex'; }, 1150); }
-    function triggerWin() { gameState = 'over'; window.dispatchEvent(new CustomEvent('br:level-complete', { detail: { level: 0 } })); document.exitPointerLock?.(); mobileControls.style.display = 'none'; try { if (MP.peer && MP.peer.id) { sessionStorage.setItem('br_mp_role', MP.isHost ? 'host' : 'guest'); sessionStorage.setItem('br_mp_room', MP.isHost ? MP.peer.id : (MP.conns[0]?.peer || '')); sessionStorage.setItem('br_mp_name', getMyName()); } } catch (_) {} document.getElementById('end-title').textContent = 'اكتمل المستوى 0!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'جاري الانتقال إلى Level 1 (الحمّام)...'; document.getElementById('end-screen').style.display = 'flex'; setTimeout(() => { window.location.href = 'level1.html'; }, 1500); }
+    function triggerWin() { gameState = 'over'; document.exitPointerLock?.(); mobileControls.style.display = 'none'; try { if (MP.peer && MP.peer.id) { sessionStorage.setItem('br_mp_role', MP.isHost ? 'host' : 'guest'); sessionStorage.setItem('br_mp_room', MP.isHost ? MP.peer.id : (MP.conns[0]?.peer || '')); sessionStorage.setItem('br_mp_name', getMyName()); } } catch (_) {} document.getElementById('end-title').textContent = 'اكتمل المستوى 0!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'جاري الانتقال إلى Level 1 (الحمّام)...'; document.getElementById('end-screen').style.display = 'flex'; setTimeout(() => { window.location.href = 'level1.html'; }, 1500); }
 
     let lastRender = 0, frameCount = 0, fpsTimer = performance.now();
     function animate(now) {
@@ -565,26 +542,14 @@
         const speed = wantsSprint ? 6.2 : 3.3; stamina = wantsSprint ? Math.max(0, stamina - 30*dt) : Math.min(100, stamina + 18*dt); document.getElementById('stamina-bar').style.width = stamina + '%';
         if (wantsSprint) { breathTimer -= dt; if (breathTimer <= 0) { playBreathSound(1 - stamina/100); breathTimer = 0.55; } }
         if (moving) { const len = Math.max(1, Math.hypot(forward, right)); forward /= len; right /= len; const dx = (-Math.sin(yaw)*forward + Math.cos(yaw)*right)*speed*dt, dz = (-Math.cos(yaw)*forward - Math.sin(yaw)*right)*speed*dt; if (!isWall(playerPos.x+dx, playerPos.z)) playerPos.x += dx; if (!isWall(playerPos.x, playerPos.z+dz)) playerPos.z += dz; bobTime += dt*(wantsSprint ? 13 : 8); stepTimer -= dt; if (stepTimer <= 0) { playFootstep(wantsSprint); stepTimer = wantsSprint ? 0.3 : 0.48; } }
+        const toP = new THREE.Vector3(playerPos.x - entity.position.x, 0, playerPos.z - entity.position.z), dist = toP.length(), danger = Math.max(0, Math.min(1, (11 - dist)/9));
         camera.position.set(playerPos.x, 1.65 + (moving ? Math.sin(bobTime)*0.05 : 0), playerPos.z); setCameraRotation(yaw, pitch, 0);
-        // في اللعب الجماعي: المضيف وحده يحرك وحشاً واحداً ويختار أقرب لاعب؛ ثم يرسل موقعه للجميع.
-        const sharedSession = !!(MP.peer && MP.conns.length);
-        let targets = [{ id: MP.peer?.id || 'local', pos: playerPos }];
-        if (MP.isHost) MP.remoteMeshes.forEach((mesh, id) => targets.push({ id, pos: mesh.position }));
-        if (!sharedSession || MP.isHost) {
-          let target = targets[0], best = Infinity;
-          for (const candidate of targets) { const d = Math.hypot(candidate.pos.x - entity.position.x, candidate.pos.z - entity.position.z); if (d < best) { best = d; target = candidate; } }
-          monsterNetworkTarget = target.id;
-          const toP = new THREE.Vector3(target.pos.x - entity.position.x, 0, target.pos.z - entity.position.z);
-          if (best > 0.2) { toP.normalize(); const ex = entity.position.x + toP.x*1.9*dt, ez = entity.position.z + toP.z*1.9*dt; if (!isWall(ex, entity.position.z)) entity.position.x = ex; if (!isWall(entity.position.x, ez)) entity.position.z = ez; }
-          entity.lookAt(target.pos.x, 0, target.pos.z);
-          if (sharedSession && MP.isHost && best < 1.2 && target.id !== MP.peer?.id) MP.conns.forEach(c => { if (c.open && c.peer === target.id) c.send({ type: 'caught', playerId: target.id }); });
-        }
-        const toLocal = Math.hypot(playerPos.x - entity.position.x, playerPos.z - entity.position.z);
-        const danger = Math.max(0, Math.min(1, (11 - toLocal)/9));
+        entity.lookAt(playerPos.x, 0, playerPos.z);
+        if (dist > 0.2) { toP.normalize(); const ex = entity.position.x + toP.x*1.9*dt, ez = entity.position.z + toP.z*1.9*dt; if (!isWall(ex, entity.position.z)) entity.position.x = ex; if (!isWall(entity.position.x, ez)) entity.position.z = ez; }
         monsterAnim += dt * 7; armL.rotation.x = Math.sin(monsterAnim)*0.5; armR.rotation.x = -Math.sin(monsterAnim)*0.5;
         if (danger > 0.1) { heartbeatTimer -= dt; if (heartbeatTimer <= 0) { playHeartbeat(danger); heartbeatTimer = 0.5; } }
         document.getElementById('danger-vignette').style.opacity = danger.toFixed(2);
-        if (toLocal < 1.2) triggerLose(); else if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 1.6) triggerWin();
+        if (dist < 1.2) triggerLose(); else if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 1.6) triggerWin();
       }
       renderer.render(scene, camera);
     }
@@ -592,167 +557,5 @@
     loadSettingsFromStorage(); updateAudioLabels(); applySettings(); buildForest(); requestAnimationFrame(animate);
     window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
   </script>
-
-  <script type="module">
-    /*
-      إعداد Firebase مرة واحدة:
-      1) أنشئ مشروعاً من https://console.firebase.google.com/
-      2) أضف Web App وانسخ firebaseConfig وضع القيم مكان YOUR_...
-      3) Authentication > Sign-in method > فعّل Google.
-      4) Firestore Database > Create database.
-      5) Authentication > Settings > Authorized domains: أضف localhost أو نطاق موقعك.
-      لا تضع أي مفاتيح خدمة خاصة أو كلمات مرور في هذا الملف.
-    */
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
-    import {
-      getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut
-    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-auth.js";
-    import {
-      getFirestore, doc, getDoc, setDoc, serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
-
-    const firebaseConfig = {
-      apiKey: "YOUR_API_KEY",
-      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-      projectId: "YOUR_PROJECT_ID",
-      storageBucket: "YOUR_PROJECT_ID.appspot.com",
-      messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-      appId: "YOUR_APP_ID"
-    };
-
-    const statusEl = document.getElementById("account-status");
-    const noteEl = document.getElementById("account-note");
-    const loginBtn = document.getElementById("google-login-btn");
-    const logoutBtn = document.getElementById("google-logout-btn");
-    const mpNameInput = document.getElementById("mp-name");
-    const requiredConfig = Object.values(firebaseConfig).every(v => v && !v.startsWith("YOUR_"));
-    let auth = null, db = null, currentUser = null, saveTimer = null, loadingCloud = false;
-
-    function setStatus(message) { statusEl.textContent = message; }
-    function readSettings() {
-      return {
-        quality: document.getElementById("opt-quality").value,
-        fps: document.getElementById("opt-fps").value,
-        fog: document.getElementById("opt-fog").value,
-        flash: document.getElementById("opt-flash").value,
-        sound: document.getElementById("opt-sound").value,
-        volume: document.getElementById("opt-volume").value,
-        echo: document.getElementById("opt-echo").value
-      };
-    }
-    function applySettings(settings) {
-      if (!settings || typeof settings !== "object") return;
-      const ids = {
-        quality: "opt-quality", fps: "opt-fps", fog: "opt-fog",
-        flash: "opt-flash", sound: "opt-sound", volume: "opt-volume", echo: "opt-echo"
-      };
-      loadingCloud = true;
-      for (const [key, id] of Object.entries(ids)) {
-        if (settings[key] !== undefined) document.getElementById(id).value = String(settings[key]);
-      }
-      for (const id of ["opt-quality", "opt-fps", "opt-fog", "opt-flash", "opt-sound"]) {
-        document.getElementById(id).dispatchEvent(new Event("change"));
-      }
-      for (const id of ["opt-volume", "opt-echo"]) {
-        document.getElementById(id).dispatchEvent(new Event("input"));
-      }
-      loadingCloud = false;
-    }
-    function saveCloud(extra = {}) {
-      if (!currentUser || !db || loadingCloud) return;
-      const payload = {
-        displayName: currentUser.displayName || "Explorer",
-        email: currentUser.email || "",
-        settings: readSettings(),
-        lastPlayedAt: serverTimestamp(),
-        ...extra
-      };
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(async () => {
-        try {
-          await setDoc(doc(db, "users", currentUser.uid, "gameSaves", "backrooms"), payload, { merge: true });
-          noteEl.textContent = "الحفظ السحابي يعمل — تتم مزامنة إعداداتك وتقدمك مع حسابك.";
-        } catch (error) {
-          console.error("Cloud save failed:", error);
-          noteEl.textContent = "تعذر الحفظ السحابي. تحقق من إعدادات Firestore واتصال الإنترنت.";
-        }
-      }, 450);
-    }
-
-    loginBtn.addEventListener("click", async () => {
-      if (!requiredConfig) {
-        setStatus("لم يتم ربط Firebase بعد. أكمل إعداد firebaseConfig داخل الملف أولاً.");
-        noteEl.textContent = "اتبع خطوات إعداد Firebase المكتوبة داخل كود اللعبة، ثم أعد رفع الملف إلى موقع HTTPS أو شغّله عبر localhost.";
-        return;
-      }
-      try {
-        loginBtn.disabled = true;
-        setStatus("جارٍ فتح نافذة تسجيل الدخول...");
-        const provider = new GoogleAuthProvider();
-        provider.setCustomParameters({ prompt: "select_account" });
-        await signInWithPopup(auth, provider);
-      } catch (error) {
-        console.error("Google sign-in failed:", error);
-        setStatus("تعذر تسجيل الدخول: " + (error.code || error.message));
-      } finally {
-        loginBtn.disabled = false;
-      }
-    });
-
-    logoutBtn.addEventListener("click", async () => {
-      if (!auth) return;
-      try { await signOut(auth); }
-      catch (error) { setStatus("تعذر تسجيل الخروج: " + (error.code || error.message)); }
-    });
-
-    window.addEventListener("br:settings-changed", () => saveCloud());
-    window.addEventListener("br:level-complete", event => {
-      const level = Number(event.detail?.level ?? 0);
-      saveCloud({ level0Completed: true, highestLevel: Math.max(1, level + 1) });
-    });
-
-    if (!requiredConfig) {
-      loginBtn.title = "أضف إعدادات Firebase أولاً";
-      noteEl.textContent = "تسجيل الدخول غير مفعّل بعد: ضع إعدادات مشروع Firebase في firebaseConfig داخل هذا الملف.";
-    } else {
-      try {
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-        onAuthStateChanged(auth, async user => {
-          currentUser = user;
-          if (!user) {
-            setStatus("الحساب: ضيف — يمكنك تسجيل الدخول بحساب Google.");
-            loginBtn.hidden = false;
-            logoutBtn.hidden = true;
-            return;
-          }
-          loginBtn.hidden = true;
-          logoutBtn.hidden = false;
-          setStatus("مرحباً، " + (user.displayName || user.email || "لاعب"));
-          if (user.displayName) mpNameInput.value = user.displayName.slice(0, 16);
-          try {
-            const snap = await getDoc(doc(db, "users", user.uid, "gameSaves", "backrooms"));
-            if (snap.exists()) {
-              const saved = snap.data();
-              applySettings(saved.settings);
-              if (saved.displayName) mpNameInput.value = String(saved.displayName).slice(0, 16);
-              noteEl.textContent = "تم تحميل إعداداتك المحفوظة من حساب Google.";
-            } else {
-              noteEl.textContent = "تم ربط حسابك. سيُحفظ تقدمك وإعداداتك تلقائياً.";
-              saveCloud({ highestLevel: 0, level0Completed: false });
-            }
-          } catch (error) {
-            console.error("Cloud load failed:", error);
-            noteEl.textContent = "تم تسجيل الدخول، لكن تعذر تحميل الحفظ. تحقق من قواعد Firestore.";
-          }
-        });
-      } catch (error) {
-        console.error("Firebase initialization failed:", error);
-        setStatus("تعذر تشغيل Firebase. راجع إعدادات المشروع.");
-      }
-    }
-  </script>
-
 </body>
 </html>
