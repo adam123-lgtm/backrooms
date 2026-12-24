@@ -28,6 +28,36 @@
       filter: contrast(1.08) saturate(0.9) sepia(0.08);
     }
 
+    #mp-bar {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: rgba(14, 12, 5, 0.9);
+      border: 1px solid rgba(245, 223, 120, 0.45);
+      padding: 6px 10px;
+      border-radius: 10px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+      max-width: 96vw;
+      font-size: 0.78rem;
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+    }
+    #mp-bar button, #mp-bar input {
+      background: #1f1b0c;
+      color: #f5df78;
+      border: 1px solid rgba(245, 223, 120, 0.45);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+      outline: none;
+    }
+    #mp-bar button { cursor: pointer; font-weight: bold; }
+    #mp-bar input { width: 110px; user-select: text; -webkit-user-select: text; }
+
     #vhs-overlay {
       position: fixed;
       inset: 0;
@@ -80,7 +110,7 @@
       font-size: 0.9rem;
     }
     #vhs-rec {
-      position: absolute; top: 0; right: 0;
+      position: absolute; top: 36px; right: 0;
       display: flex; align-items: center; gap: 6px; font-weight: bold;
     }
     .rec-dot {
@@ -89,10 +119,10 @@
     }
     @keyframes blinkRec { 0%,49%{opacity:1;} 50%,100%{opacity:0.2;} }
     #vhs-date { position: absolute; bottom: 0; right: 0; font-size: 0.82rem; }
-    #vhs-fps { position: absolute; top: 0; left: 0; font-size: 0.8rem; }
+    #vhs-fps { position: absolute; top: 36px; left: 0; font-size: 0.8rem; }
     #voice-badge {
       position: absolute;
-      top: 28px;
+      top: 64px;
       right: 0;
       background: rgba(217, 190, 72, 0.18);
       border: 1px solid rgba(245, 223, 120, 0.55);
@@ -308,6 +338,13 @@
 </head>
 <body>
 
+  <div id="mp-bar">
+    <button id="mp-host" type="button">إنشاء غرفة</button>
+    <input id="mp-join-id" type="text" placeholder="رمز الغرفة" />
+    <button id="mp-join" type="button">دخول</button>
+    <span id="mp-status">غير متصل</span>
+  </div>
+
   <div id="vhs-overlay"></div>
   <div id="vhs-noise"></div>
   <div id="menu-ghost-bg"></div>
@@ -419,6 +456,7 @@
   </div>
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <script>
     const STORAGE_KEY = 'backrooms_vhs_settings_v1';
 
@@ -586,13 +624,22 @@
     const ceilMat = new THREE.MeshBasicMaterial({ map: ceilTex });
     const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
 
-    function generateMaze(size) {
+    function createSeededRandom(seed) {
+      let s = (seed >>> 0) || 1;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    function generateMaze(size, seed = Date.now()) {
+      const rand = createSeededRandom(seed);
       const grid = Array.from({ length: size }, () => Array(size).fill(1));
       const stack = [[1, 1]]; grid[1][1] = 0;
       const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
       while (stack.length > 0) {
         const [cx, cz] = stack[stack.length - 1];
-        dirs.sort(() => Math.random() - 0.5);
+        dirs.sort(() => rand() - 0.5);
         let carved = false;
         for (const [dx, dz] of dirs) {
           const nx = cx + dx, nz = cz + dz;
@@ -602,7 +649,7 @@
         }
         if (!carved) stack.pop();
       }
-      for (let z = 1; z < size - 1; z++) for (let x = 1; x < size - 1; x++) if (grid[z][x] === 1 && Math.random() < 0.14) grid[z][x] = 0;
+      for (let z = 1; z < size - 1; z++) for (let x = 1; x < size - 1; x++) if (grid[z][x] === 1 && rand() < 0.14) grid[z][x] = 0;
       grid[1][1] = 3; grid[size - 2][size - 2] = 2;
       return grid;
     }
@@ -627,11 +674,15 @@
       return g;
     }
 
-    function buildBackrooms() {
+    let currentMazeSeed = (Date.now() % 1000000000) + 1;
+
+    function buildBackrooms(seed = currentMazeSeed) {
+      currentMazeSeed = seed;
+      const rand = createSeededRandom(seed);
       if (backroomsGroup) scene.remove(backroomsGroup);
       backroomsGroup = new THREE.Group();
       flickerLights.length = 0;
-      MAP = generateMaze(GRID);
+      MAP = generateMaze(GRID, seed);
       const mapW = GRID * CELL;
 
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), floorMat);
@@ -647,8 +698,8 @@
         for (let x = 0; x < GRID; x++) {
           const val = MAP[z][x], wx = x * CELL, wz = z * CELL;
           if (val === 1) {
-            if (x > 0 && x < GRID - 1 && z > 0 && z < GRID - 1 && Math.random() < 0.2) {
-              const gWall = new THREE.Mesh(wallGeo, graffitiMats[Math.floor(Math.random() * graffitiMats.length)]);
+            if (x > 0 && x < GRID - 1 && z > 0 && z < GRID - 1 && rand() < 0.2) {
+              const gWall = new THREE.Mesh(wallGeo, graffitiMats[Math.floor(rand() * graffitiMats.length)]);
               gWall.position.set(wx, WALL_H / 2, wz); backroomsGroup.add(gWall);
             } else normalWalls.push({ wx, wz });
           } else {
@@ -670,7 +721,7 @@
       backroomsGroup.add(wallsMesh);
 
       const farCells = openCells.filter(c => Math.hypot(c.wx - spawnPos.x, c.wz - spawnPos.z) > CELL * 6);
-      const chosen = farCells.length > 0 ? farCells[Math.floor(Math.random() * farCells.length)] : openCells[openCells.length - 1];
+      const chosen = farCells.length > 0 ? farCells[Math.floor(rand() * farCells.length)] : openCells[openCells.length - 1];
       entitySpawnPos.set(chosen.wx, 0, chosen.wz);
       scene.add(backroomsGroup);
     }
@@ -722,6 +773,94 @@
     entity.visible = false;
     scene.add(entity);
 
+    // ======= PeerJS Multiplayer =======
+    const MP = { peer: null, conns: [], remoteMeshes: new Map(), isHost: false };
+    const mpStatusEl = document.getElementById('mp-status');
+
+    function getOrCreateRemoteMesh(id) {
+      if (MP.remoteMeshes.has(id)) return MP.remoteMeshes.get(id);
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.32, 1.05, 4, 8),
+        new THREE.MeshBasicMaterial({ color: 0x55d6ff })
+      );
+      body.position.y = 1.05;
+      g.add(body);
+      scene.add(g);
+      MP.remoteMeshes.set(id, g);
+      return g;
+    }
+
+    function bindConn(conn) {
+      conn.on('open', () => {
+        if (!MP.conns.includes(conn)) MP.conns.push(conn);
+        mpStatusEl.textContent = `متصل (${MP.conns.length})`;
+        if (MP.isHost && backroomsGroup) {
+          conn.send({ type: 'seed', seed: currentMazeSeed });
+        }
+      });
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'seed' && typeof msg.seed === 'number') {
+          currentMazeSeed = msg.seed;
+          buildBackrooms(currentMazeSeed);
+          if (gameState === 'play') {
+            playerPos.copy(spawnPos);
+            entity.position.copy(entitySpawnPos);
+          }
+        } else if (msg.type === 'pos' && typeof msg.x === 'number') {
+          const mesh = getOrCreateRemoteMesh(conn.peer);
+          mesh.position.set(msg.x, 0, msg.z);
+          mesh.rotation.y = msg.yaw || 0;
+        }
+      });
+      conn.on('close', () => {
+        MP.conns = MP.conns.filter((c) => c !== conn);
+        const mesh = MP.remoteMeshes.get(conn.peer);
+        if (mesh) { scene.remove(mesh); MP.remoteMeshes.delete(conn.peer); }
+        mpStatusEl.textContent = MP.conns.length ? `متصل (${MP.conns.length})` : 'غير متصل';
+      });
+    }
+
+    function initPeer(customId) {
+      if (typeof Peer === 'undefined') { mpStatusEl.textContent = 'PeerJS غير محمّل'; return; }
+      if (MP.peer) MP.peer.destroy();
+      MP.peer = customId ? new Peer(customId) : new Peer();
+      MP.peer.on('open', (id) => {
+        mpStatusEl.textContent = `رمزك: ${id}`;
+      });
+      MP.peer.on('connection', (conn) => bindConn(conn));
+      MP.peer.on('error', (err) => {
+        mpStatusEl.textContent = `خطأ: ${err.type || 'P2P'}`;
+      });
+    }
+
+    document.getElementById('mp-host').addEventListener('click', () => {
+      MP.isHost = true;
+      currentMazeSeed = (Date.now() % 1000000000) + 1;
+      const roomCode = 'BR-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+      initPeer(roomCode);
+    });
+
+    document.getElementById('mp-join').addEventListener('click', () => {
+      const targetId = document.getElementById('mp-join-id').value.trim();
+      if (!targetId) return;
+      MP.isHost = false;
+      if (!MP.peer) initPeer();
+      const tryConnect = () => {
+        if (!MP.peer || !MP.peer.open) return setTimeout(tryConnect, 250);
+        bindConn(MP.peer.connect(targetId, { reliable: false }));
+      };
+      tryConnect();
+    });
+
+    setInterval(() => {
+      if (gameState !== 'play' || MP.conns.length === 0) return;
+      const payload = { type: 'pos', x: playerPos.x, z: playerPos.z, yaw };
+      MP.conns.forEach((c) => { if (c.open) c.send(payload); });
+    }, 80);
+
+    // ======= الصوت =======
     let audioCtx = null, humGain = null, heartbeatTimer = 0, breathTimer = 0;
     function initAudio() {
       if (!soundEnabled) { if (humGain) humGain.gain.value = 0; return; }
@@ -905,7 +1044,7 @@
       document.getElementById('flash-overlay').style.opacity = '0';
 
       if (forestGroup) forestGroup.visible = false;
-      if (!backroomsGroup) buildBackrooms();
+      if (!backroomsGroup) buildBackrooms(currentMazeSeed);
       backroomsGroup.visible = true;
       entity.visible = true;
       entity.position.set(spawnPos.x + 12, 0, spawnPos.z);
@@ -958,7 +1097,7 @@
 
     function startPlay() {
       applySettings();
-      buildBackrooms();
+      if (!backroomsGroup) buildBackrooms(currentMazeSeed);
       playerPos.copy(spawnPos);
       yaw = -Math.PI / 2; pitch = 0; stamina = 100; stepTimer = 0; heartbeatTimer = 0; breathTimer = 0;
       entity.position.copy(entitySpawnPos);
@@ -995,7 +1134,14 @@
     document.getElementById('forest-voice-btn').addEventListener('click', triggerManualForestVoice);
     document.getElementById('watch-intro-btn').addEventListener('click', () => { initAudio(); switchToForestIntro(); });
     document.getElementById('play-btn').addEventListener('click', startPlay);
-    document.getElementById('restart-btn').addEventListener('click', startPlay);
+    document.getElementById('restart-btn').addEventListener('click', () => {
+      if (MP.isHost) {
+        currentMazeSeed = (Date.now() % 1000000000) + 1;
+        MP.conns.forEach((c) => { if (c.open) c.send({ type: 'seed', seed: currentMazeSeed }); });
+      }
+      buildBackrooms(currentMazeSeed);
+      startPlay();
+    });
     document.getElementById('replay-intro-btn').addEventListener('click', switchToForestIntro);
     document.getElementById('back-menu-btn').addEventListener('click', () => { document.getElementById('end-screen').style.display = 'none'; switchToBackroomsMenu(); });
 
