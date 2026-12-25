@@ -9,31 +9,17 @@
     html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #050604; font-family: 'Courier New', 'Segoe UI', Tahoma, sans-serif; color: #f3e9b5; }
     canvas { display: block; width: 100%; height: 100%; filter: contrast(1.08) saturate(0.9) sepia(0.08); }
 
-    #mp-bar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 80; background: rgba(14, 12, 5, 0.92); border: 1px solid rgba(245, 223, 120, 0.45); padding: 6px 10px; border-radius: 10px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; max-width: 97vw; font-size: 0.78rem; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    #mp-bar button, #mp-bar input { background: #1f1b0c; color: #f5df78; border: 1px solid rgba(245, 223, 120, 0.45); border-radius: 6px; padding: 4px 8px; font-size: 0.78rem; outline: none; }
-    #mp-bar button { cursor: pointer; font-weight: bold; }
-    #mp-bar button.active-mic { background: #37a85d; color: #051409; border-color: #6eff9d; }
-    #mp-bar input { width: 105px; user-select: text; -webkit-user-select: text; }
-
-    #chat-box { position: fixed; bottom: 14px; right: 14px; width: min(310px, 86vw); z-index: 75; background: rgba(12, 10, 4, 0.86); border: 1px solid rgba(245, 223, 120, 0.35); border-radius: 10px; padding: 8px; font-family: 'Segoe UI', Tahoma, sans-serif; display: flex; flex-direction: column; gap: 6px; }
-    #chat-messages { max-height: 135px; overflow-y: auto; touch-action: pan-y; font-size: 0.78rem; line-height: 1.45; display: flex; flex-direction: column; gap: 4px; }
-    .chat-sys { color: #ff9868; font-weight: bold; }
-    .chat-row { display: flex; gap: 6px; }
-    #chat-input { flex: 1; background: #1b1709; color: #fff2b2; border: 1px solid rgba(245, 223, 120, 0.35); border-radius: 6px; padding: 5px 8px; font-size: 0.8rem; user-select: text; -webkit-user-select: text; outline: none; }
-    #chat-send { background: #d9be48; color: #191607; border: none; border-radius: 6px; padding: 5px 10px; font-weight: bold; cursor: pointer; }
-    #mp-toast { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 85; background: rgba(120, 20, 20, 0.92); border: 1px solid #ff7676; color: #fff; padding: 7px 16px; border-radius: 8px; font-size: 0.86rem; display: none; font-family: 'Segoe UI', Tahoma, sans-serif; }
-
     #vhs-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 6; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.09) 0px, rgba(0,0,0,0.09) 1px, transparent 1px, transparent 4px), radial-gradient(circle, transparent 58%, rgba(0, 0, 0, 0.65) 100%); }
     #vhs-noise { position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0.03; background: repeating-radial-gradient(#fff 0 0.0001%, #000 0 0.0002%) 50% 0/2500px 2500px; animation: noiseShift 0.3s steps(2) infinite; }
     @keyframes noiseShift { 0% { transform: translate(0, 0); } 50% { transform: translate(-1%, 1%); } 100% { transform: translate(1%, -1%); } }
     #flash-overlay { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 15; transition: opacity 0.15s; }
 
     #vhs-hud { position: fixed; inset: 14px; pointer-events: none; z-index: 12; display: none; font-family: 'Courier New', monospace; color: rgba(255, 255, 255, 0.88); text-shadow: 0 0 6px rgba(255, 255, 255, 0.4); font-size: 0.9rem; }
-    #vhs-rec { position: absolute; top: 44px; right: 0; display: flex; align-items: center; gap: 6px; font-weight: bold; }
+    #vhs-rec { position: absolute; top: 14px; right: 0; display: flex; align-items: center; gap: 6px; font-weight: bold; }
     .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff1e1e; animation: blinkRec 1s infinite; }
     @keyframes blinkRec { 0%,49%{opacity:1;} 50%,100%{opacity:0.2;} }
     #vhs-date { position: absolute; bottom: 0; left: 0; font-size: 0.82rem; }
-    #vhs-fps { position: absolute; top: 44px; left: 0; font-size: 0.8rem; }
+    #vhs-fps { position: absolute; top: 14px; left: 0; font-size: 0.8rem; }
     #stamina-hud { position: absolute; bottom: 26px; left: 0; width: 110px; display: none; }
     #stamina-wrap { width: 100%; height: 7px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.45); margin-top: 3px; }
     #stamina-bar { width: 100%; height: 100%; background: #f5df78; }
@@ -58,9 +44,10 @@
     .setting-item input[type=range] { width: 100%; accent-color: #d9be48; cursor: pointer; }
     .range-line { display:flex; align-items:center; gap:8px; }
     .range-line output { min-width:42px; color:#f5df78; font-size:.78rem; text-align:left; }
-    @media (max-width: 600px) { #main-menu { padding: 22px 18px; } #main-menu h1 { font-size:1.7rem; } #mp-bar { top:5px; gap:4px; font-size:.68rem; } #mp-bar input { width:80px; } #chat-box { bottom:8px; right:8px; width:min(260px,76vw); } #joystick-zone { width:112px; height:112px; left:16px; bottom:18px; } #sprint-btn { right:18px; bottom:22px; } #flash-btn { right:28px; bottom:112px; } }
+    @media (max-width: 600px) { #main-menu { padding: 22px 18px; } #main-menu h1 { font-size:1.7rem; } #joystick-zone { width:112px; height:112px; left:16px; bottom:18px; } #sprint-btn { right:18px; bottom:22px; } #flash-btn { right:28px; bottom:112px; } }
     .btn { background: #d9be48; color: #191607; border: none; padding: 13px 28px; font-size: 1.05rem; font-weight: bold; border-radius: 10px; cursor: pointer; width: 100%; box-shadow: 0 6px 20px rgba(217, 190, 72, 0.3); }
     .btn:active { transform: scale(0.97); }
+    .btn-mp { background: #264d36; color: #8dffb5; border: 1px solid #4dff88; margin-top: 10px; padding: 11px; font-size: 0.98rem; box-shadow: 0 4px 16px rgba(40, 255, 120, 0.18); }
     .btn-secondary { background: rgba(0, 0, 0, 0.4); color: #f5df78; border: 1px solid rgba(245, 223, 120, 0.45); margin-top: 10px; padding: 10px; font-size: 0.9rem; box-shadow: none; }
     .controls-hint { font-size: 0.76rem; color: #c2b67e; line-height: 1.6; margin-top: 14px; border-top: 1px solid rgba(245, 223, 120, 0.18); padding-top: 10px; }
 
@@ -93,25 +80,6 @@
 </head>
 <body>
 
-  <div id="mp-bar">
-    <input id="mp-name" type="text" placeholder="اسمك" value="Explorer" style="width:82px;" />
-    <button id="mp-host" type="button">إنشاء غرفة</button>
-    <input id="mp-join-id" type="text" placeholder="رمز الغرفة" />
-    <button id="mp-join" type="button">دخول</button>
-    <button id="mp-mic" type="button">🎤 مايك: مطفأ</button>
-    <span id="mp-status">غير متصل</span>
-  </div>
-
-  <div id="mp-toast"></div>
-
-  <div id="chat-box">
-    <div id="chat-messages"></div>
-    <div class="chat-row">
-      <input id="chat-input" type="text" placeholder="اكتب رسالة للشات..." maxlength="160" />
-      <button id="chat-send" type="button">إرسال</button>
-    </div>
-  </div>
-
   <div id="vhs-overlay"></div>
   <div id="vhs-noise"></div>
   <div id="menu-ghost-bg"></div>
@@ -121,12 +89,13 @@
     <h1>THE BACKROOMS</h1>
     <p>تسجيل كاميرا عُثر عليه في الغابة...<br>استخدم سماعات الرأس لتجربة الرعب الكاملة.</p>
     <button id="watch-intro-btn" class="btn" style="max-width:260px;">تشغيل التسجيل</button>
+    <button id="gate-mp-btn" class="btn btn-mp" style="max-width:260px;">اللعب الجماعي</button>
   </div>
 
   <div id="vhs-hud">
     <div id="vhs-rec"><span class="rec-dot"></span> REC</div>
     <div id="vhs-fps">FPS: <span id="fps-counter">60</span> | FLASH (F): <span id="flash-status">ON</span></div>
-    <div id="vhs-date">DEC 24 2026 --:--:--</div>
+    <div id="vhs-date">DEC 25 2026 --:--:--</div>
     <div id="stamina-hud">STAMINA<div id="stamina-wrap"><div id="stamina-bar"></div></div></div>
   </div>
 
@@ -148,6 +117,7 @@
       <div class="setting-item" style="grid-column: span 2;"><label for="opt-echo">صدى الصوت (Echo)</label><div class="range-line"><input id="opt-echo" type="range" min="0" max="80" value="28" step="1"><output id="echo-value">28%</output></div></div>
     </div>
     <button id="play-btn" class="btn">ابدأ الهروب</button>
+    <button id="multiplayer-btn" class="btn btn-mp">اللعب الجماعي</button>
     <button id="replay-intro-btn" class="btn btn-secondary">إعادة مشهد الغابة</button>
     <div class="controls-hint"><b>الحاسوب:</b> ZQSD/WASD/الأسهم • Shift للركض • F للكشاف • V للتحدث</div>
   </aside>
@@ -176,7 +146,6 @@
   </div>
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <script>
     const STORAGE_KEY = 'backrooms_vhs_settings_v1';
     let gameState = 'gate', introTimer = 0, spokenLine1 = false;
@@ -185,7 +154,6 @@
     let MAP = [], backroomsGroup = null, forestGroup = null;
     let spawnPos = new THREE.Vector3(CELL, 1.65, CELL);
     let exitPos = new THREE.Vector3(0, 0, 0), entitySpawnPos = new THREE.Vector3(0, 0, 0);
-    const flickerLights = [];
 
     const scene = new THREE.Scene(); scene.background = new THREE.Color(0x070a06); scene.fog = new THREE.FogExp2(0x070a06, 0.085);
     const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 50); camera.rotation.order = 'YXZ'; scene.add(camera);
@@ -201,7 +169,6 @@
     function saveSettingsToStorage() {
       const settings = { quality: optQuality.value, fps: optFps.value, fog: optFog.value, flash: optFlash.value, sound: optSound.value, volume: optVolume.value, echo: optEcho.value };
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch (_) {}
-      window.dispatchEvent(new CustomEvent('br:settings-changed', { detail: settings }));
     }
     function loadSettingsFromStorage() { try { const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); if (d.quality) optQuality.value = d.quality; if (d.fps) optFps.value = d.fps; if (d.fog) optFog.value = d.fog; if (d.flash) optFlash.value = d.flash; if (d.sound) optSound.value = d.sound; if (d.volume !== undefined) optVolume.value = d.volume; if (d.echo !== undefined) optEcho.value = d.echo; } catch (_) {} }
     function updateAudioLabels() { document.getElementById('volume-value').textContent = optVolume.value + '%'; document.getElementById('echo-value').textContent = optEcho.value + '%'; }
@@ -250,7 +217,7 @@
     let currentMazeSeed = (Date.now() % 1000000000) + 1;
     function buildBackrooms(seed = currentMazeSeed) {
       currentMazeSeed = seed; const rand = createSeededRandom(seed);
-      if (backroomsGroup) scene.remove(backroomsGroup); backroomsGroup = new THREE.Group(); flickerLights.length = 0; MAP = generateMaze(GRID, seed); const mapW = GRID * CELL;
+      if (backroomsGroup) scene.remove(backroomsGroup); backroomsGroup = new THREE.Group(); MAP = generateMaze(GRID, seed); const mapW = GRID * CELL;
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), floorMat); floor.rotation.x = -Math.PI / 2; floor.position.set(mapW/2 - CELL/2, 0, mapW/2 - CELL/2);
       const ceil = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), ceilMat); ceil.rotation.x = Math.PI / 2; ceil.position.set(mapW/2 - CELL/2, WALL_H, mapW/2 - CELL/2);
       backroomsGroup.add(floor, ceil);
@@ -279,179 +246,22 @@
     const eR = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat); eR.position.set(0.1, 0.08, 0.21);
     entityHead.add(skull, jaw, eL, eR); entity.add(torso, armL, armR, legL, legR, entityHead); entity.visible = false; scene.add(entity);
 
-    // ======= Backrooms Explorer Character + Animated Head =======
-    function createExplorerMesh(labelText = 'Explorer') {
-      const g = new THREE.Group();
-      const suitMat = new THREE.MeshLambertMaterial({ color: 0xd4b838 });
-      const trimMat = new THREE.MeshLambertMaterial({ color: 0x242621 });
-      const packMat = new THREE.MeshLambertMaterial({ color: 0x3b382a });
-      const visorMat = new THREE.MeshPhongMaterial({ color: 0x0d1418, shininess: 120, specular: 0x88b8c8 });
-      const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
-
-      const torsoM = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.72, 0.32), suitMat); torsoM.position.y = 1.14;
-      const strapL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.73, 0.35), trimMat); strapL.position.set(-0.18, 1.14, 0.01);
-      const strapR = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.73, 0.35), trimMat); strapR.position.set(0.18, 1.14, 0.01);
-
-      const pack = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.54, 0.22), packMat); pack.position.set(0, 1.2, 0.26);
-      const canister = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.44, 8), trimMat); canister.position.set(0.26, 1.2, 0.25);
-
-      const headPivot = new THREE.Group(); headPivot.position.set(0, 1.54, 0);
-      const neckM = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.12, 8), trimMat); neckM.position.y = 0.05;
-      const helmet = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), suitMat); helmet.position.y = 0.26;
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.07), visorMat); visor.position.set(0, 0.27, -0.19);
-      const lampM = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.1), lampMat); lampM.position.set(0.23, 0.26, -0.12);
-      headPivot.add(neckM, helmet, visor, lampM);
-
-      const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.17), suitMat); lArm.position.set(-0.39, 1.14, 0);
-      const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.62, 0.17), suitMat); rArm.position.set(0.39, 1.14, 0);
-      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.78, 0.22), trimMat); lLeg.position.set(-0.16, 0.39, 0);
-      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.78, 0.22), trimMat); rLeg.position.set(0.16, 0.39, 0);
-
-      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const ctx = cv.getContext('2d');
-      ctx.fillStyle = 'rgba(0,0,0,0.68)'; ctx.fillRect(0, 8, 256, 48); ctx.fillStyle = '#f5df78'; ctx.font = 'bold 28px Tahoma'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(labelText.slice(0, 14), 128, 32);
-      const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true })); sprite.position.set(0, 2.34, 0); sprite.scale.set(1.6, 0.4, 1);
-
-      g.add(torsoM, strapL, strapR, pack, canister, headPivot, lArm, rArm, lLeg, rLeg, sprite);
-      g.userData = { headPivot, torsoM, lArm, rArm, lLeg, rLeg, walk: 0, idle: Math.random() * 6, headYaw: 0, lastX: 0, lastZ: 0, lastYaw: 0 };
-      return g;
-    }
-
-    const MP = { peer: null, conns: [], calls: [], remoteMeshes: new Map(), remoteNames: new Map(), isHost: false, localStream: null, micOn: false, lastMonsterSync: 0 };
-    let monsterNetworkTarget = null;
-    const mpStatusEl = document.getElementById('mp-status'), chatMessagesEl = document.getElementById('chat-messages'), toastEl = document.getElementById('mp-toast');
-    let toastTimer = null;
-    function escapeHtml(str) {
-      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
-    function showToast(t) { toastEl.textContent = t; toastEl.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.display = 'none'; }, 3600); }
-    function appendChat(sender, text, isSys = false) {
-      const d = document.createElement('div');
-      if (isSys) {
-        d.className = 'chat-sys';
-        d.textContent = `• ${text}`;
-      } else {
-        d.innerHTML = `<b style="color:#f5df78;">${escapeHtml(sender)}:</b> <span>${escapeHtml(text)}</span>`;
-      }
-      chatMessagesEl.appendChild(d);
-      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
-    }
-    function getMyName() { return (document.getElementById('mp-name').value || 'Explorer').trim().slice(0, 16); }
-
-    function removeRemoteMesh(id) { const old = MP.remoteMeshes.get(id); if (old) { scene.remove(old); MP.remoteMeshes.delete(id); } }
-    function getOrCreateRemoteMesh(id, name) { if (MP.remoteMeshes.has(id)) return MP.remoteMeshes.get(id); const m = createExplorerMesh(name || id.slice(0, 8)); scene.add(m); MP.remoteMeshes.set(id, m); return m; }
-    function handlePlayerLeft(id) { const name = MP.remoteNames.get(id) || id; MP.remoteNames.delete(id); removeRemoteMesh(id); const msg = `${name} خرج من اللعبة`; showToast(msg); appendChat('', msg, true); }
-    function attachAudioStream(stream) { const a = document.createElement('audio'); a.srcObject = stream; a.autoplay = true; a.playsInline = true; a.style.display = 'none'; document.body.appendChild(a); }
-    function callPeerWithMic(id) { if (!MP.peer || !MP.localStream) return; const call = MP.peer.call(id, MP.localStream); if (call) { call.on('stream', attachAudioStream); MP.calls.push(call); } }
-
-    function bindConn(conn) {
-      removeRemoteMesh(conn.peer);
-      conn.on('open', () => {
-        MP.conns = MP.conns.filter(c => c.peer !== conn.peer && c.open);
-        if (!MP.conns.includes(conn)) MP.conns.push(conn);
-        mpStatusEl.textContent = `متصل (${MP.conns.length})`;
-        conn.send({ type: 'hello', name: getMyName() });
-        if (MP.isHost) { if (!backroomsGroup) buildBackrooms(currentMazeSeed); conn.send({ type: 'world', seed: currentMazeSeed, monster: { x: entity.position.x, z: entity.position.z } }); }
-        if (MP.micOn && MP.localStream) callPeerWithMic(conn.peer);
-      });
-      conn.on('data', (msg) => {
-        if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'hello') { MP.remoteNames.set(conn.peer, (msg.name || 'Explorer').slice(0, 16)); getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer)); appendChat('', `${MP.remoteNames.get(conn.peer)} انضم إلى الغرفة`, true); }
-        else if ((msg.type === 'seed' || msg.type === 'world') && typeof msg.seed === 'number') { buildBackrooms(msg.seed); if (gameState === 'play') playerPos.copy(spawnPos); if (msg.monster && !MP.isHost) entity.position.set(msg.monster.x, 0, msg.monster.z); entity.visible = true; }
-        else if (msg.type === 'monster' && !MP.isHost && Number.isFinite(msg.x) && Number.isFinite(msg.z)) { entity.position.set(msg.x, 0, msg.z); entity.rotation.y = msg.yaw || 0; }
-        else if (msg.type === 'caught' && msg.playerId === MP.peer?.id && gameState === 'play') triggerLose();
-        else if (msg.type === 'pos' && typeof msg.x === 'number') {
-          const m = getOrCreateRemoteMesh(conn.peer, MP.remoteNames.get(conn.peer));
-          const moved = Math.hypot(msg.x - m.userData.lastX, msg.z - m.userData.lastZ) > 0.015;
-          const targetYaw = msg.yaw || 0;
-          const yawDiff = Math.atan2(Math.sin(targetYaw - m.userData.lastYaw), Math.cos(targetYaw - m.userData.lastYaw));
-          m.position.set(msg.x, 0, msg.z);
-          m.rotation.y = targetYaw;
-          if (m.userData.headPivot) {
-            m.userData.headYaw = THREE.MathUtils.lerp(m.userData.headYaw, Math.max(-0.55, Math.min(0.55, yawDiff * 2.2)), 0.25);
-            m.userData.headPivot.rotation.y = m.userData.headYaw;
-            m.userData.headPivot.rotation.x = Math.max(-0.65, Math.min(0.65, msg.pitch || 0)) + (moved ? Math.sin(m.userData.walk * 2) * 0.05 : 0);
-          }
-          if (moved) {
-            m.userData.walk += 0.28;
-            const sw = Math.sin(m.userData.walk) * 0.55;
-            m.userData.lArm.rotation.x = sw; m.userData.rArm.rotation.x = -sw;
-            m.userData.lLeg.rotation.x = -sw; m.userData.rLeg.rotation.x = sw;
-          } else {
-            m.userData.idle += 0.05;
-            const breath = Math.sin(m.userData.idle) * 0.018;
-            if (m.userData.torsoM) m.userData.torsoM.scale.set(1 + breath, 1 - breath * 0.5, 1 + breath);
-            if (m.userData.headPivot) m.userData.headPivot.position.y = 1.54 + breath * 0.7;
-            m.userData.lArm.rotation.x *= 0.85; m.userData.rArm.rotation.x *= 0.85;
-            m.userData.lLeg.rotation.x *= 0.85; m.userData.rLeg.rotation.x *= 0.85;
-          }
-          m.userData.lastX = msg.x; m.userData.lastZ = msg.z; m.userData.lastYaw = targetYaw;
-          if (MP.isHost) MP.conns.forEach(other => { if (other !== conn && other.open) other.send(msg); });
-        } else if (msg.type === 'chat') { appendChat(msg.name || 'لاعب', String(msg.text || '').slice(0, 160)); if (MP.isHost) MP.conns.forEach(other => { if (other !== conn && other.open) other.send(msg); }); }
-        else if (msg.type === 'bye') handlePlayerLeft(conn.peer);
-      });
-      conn.on('close', () => { MP.conns = MP.conns.filter(c => c !== conn); handlePlayerLeft(conn.peer); mpStatusEl.textContent = MP.conns.length ? `متصل (${MP.conns.length})` : 'غير متصل'; });
-      conn.on('error', () => { MP.conns = MP.conns.filter(c => c !== conn); handlePlayerLeft(conn.peer); });
-    }
-
-    function initPeer(customId) {
-      if (typeof Peer === 'undefined') { mpStatusEl.textContent = 'PeerJS غير محمّل'; return; }
-      if (MP.peer) MP.peer.destroy();
-      MP.peer = customId ? new Peer(customId) : new Peer();
-      MP.peer.on('open', id => { mpStatusEl.textContent = `رمزك: ${id}`; });
-      MP.peer.on('connection', bindConn);
-      MP.peer.on('call', call => { call.on('stream', attachAudioStream); if (MP.micOn && MP.localStream) call.answer(MP.localStream); else call.answer(); MP.calls.push(call); });
-      MP.peer.on('error', err => { mpStatusEl.textContent = `خطأ: ${err.type || 'P2P'}`; });
-    }
-
-    document.getElementById('mp-host').addEventListener('click', () => { MP.isHost = true; currentMazeSeed = (Date.now() % 1000000000) + 1; buildBackrooms(currentMazeSeed); entity.position.copy(entitySpawnPos); entity.visible = true; initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase()); });
-    document.getElementById('mp-join').addEventListener('click', () => { const id = document.getElementById('mp-join-id').value.trim(); if (!id) return; MP.isHost = false; if (!MP.peer) initPeer(); const w = () => { if (!MP.peer || !MP.peer.open) return setTimeout(w, 250); bindConn(MP.peer.connect(id, { reliable: true })); }; w(); });
-    document.getElementById('mp-mic').addEventListener('click', async () => {
-      const btn = document.getElementById('mp-mic');
-      if (!MP.micOn) { try { MP.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); MP.micOn = true; btn.textContent = '🎤 مايك: يعمل'; btn.classList.add('active-mic'); MP.conns.forEach(c => { if (c.open) callPeerWithMic(c.peer); }); } catch (_) { showToast('تعذر الوصول إلى المايكروفون'); } }
-      else { MP.localStream?.getTracks().forEach(t => t.stop()); MP.localStream = null; MP.micOn = false; btn.textContent = '🎤 مايك: مطفأ'; btn.classList.remove('active-mic'); }
-    });
-    function sendChat() { const inp = document.getElementById('chat-input'); const text = inp.value.trim(); if (!text) return; const name = getMyName(); appendChat(name, text); MP.conns.forEach(c => { if (c.open) c.send({ type: 'chat', name, text }); }); inp.value = ''; }
-    document.getElementById('chat-send').addEventListener('click', sendChat);
-    document.getElementById('chat-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); });
-    window.addEventListener('beforeunload', () => { MP.conns.forEach(c => { try { if (c.open) c.send({ type: 'bye' }); } catch (_) {} }); });
-    setInterval(() => { if (gameState !== 'play' || !MP.conns.length) return;
-      MP.conns.forEach(c => { if (c.open) c.send({ type: 'pos', x: playerPos.x, z: playerPos.z, yaw, pitch }); });
-      if (MP.isHost) MP.conns.forEach(c => { if (c.open) c.send({ type: 'monster', x: entity.position.x, z: entity.position.z, yaw: entity.rotation.y }); });
-    }, 80);
-
-    // نظام صوت موحد: مستوى الصوت + صدى قابل للتعديل من القائمة.
+    // نظام صوت موحد
     let audioCtx = null, humGain = null, heartbeatTimer = 0, breathTimer = 0;
-    let masterGain = null, echoDelay = null, echoFeedback = null, echoWet = null;
-    let audioCompressor = null;
+    let masterGain = null, echoDelay = null, echoFeedback = null, echoWet = null, audioCompressor = null;
     function setupAudioBus() {
       if (!audioCtx || masterGain) return;
       masterGain = audioCtx.createGain();
       masterGain.gain.value = soundEnabled ? Number(optVolume.value) / 100 : 0;
       audioCompressor = audioCtx.createDynamicsCompressor();
-      audioCompressor.threshold.value = -18;
-      audioCompressor.knee.value = 18;
-      audioCompressor.ratio.value = 4;
-      audioCompressor.attack.value = 0.004;
-      audioCompressor.release.value = 0.18;
-      echoDelay = audioCtx.createDelay(1.2);
-      echoDelay.delayTime.value = 0.32;
-      echoFeedback = audioCtx.createGain();
-      echoWet = audioCtx.createGain();
-      echoFeedback.gain.value = 0.24;
-      echoWet.gain.value = Number(optEcho.value) / 100 * 0.55;
-      echoDelay.connect(echoFeedback);
-      echoFeedback.connect(echoDelay);
-      echoDelay.connect(echoWet);
-      echoWet.connect(masterGain);
-      masterGain.connect(audioCompressor);
-      audioCompressor.connect(audioCtx.destination);
+      audioCompressor.threshold.value = -18; audioCompressor.knee.value = 18; audioCompressor.ratio.value = 4; audioCompressor.attack.value = 0.004; audioCompressor.release.value = 0.18;
+      echoDelay = audioCtx.createDelay(1.2); echoDelay.delayTime.value = 0.32;
+      echoFeedback = audioCtx.createGain(); echoWet = audioCtx.createGain();
+      echoFeedback.gain.value = 0.24; echoWet.gain.value = Number(optEcho.value) / 100 * 0.55;
+      echoDelay.connect(echoFeedback); echoFeedback.connect(echoDelay); echoDelay.connect(echoWet); echoWet.connect(masterGain);
+      masterGain.connect(audioCompressor); audioCompressor.connect(audioCtx.destination);
     }
-    function connectGameSound(node) {
-      if (!audioCtx || !node) return;
-      setupAudioBus();
-      node.connect(masterGain);
-      node.connect(echoDelay);
-    }
+    function connectGameSound(node) { if (!audioCtx || !node) return; setupAudioBus(); node.connect(masterGain); node.connect(echoDelay); }
     function updateAudioSettings() {
       updateAudioLabels();
       if (!audioCtx) return;
@@ -464,7 +274,7 @@
       if (!soundEnabled) return;
       if (audioCtx) { if (audioCtx.state === 'suspended') audioCtx.resume(); updateAudioSettings(); return; }
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) { showToast('متصفحك لا يدعم مؤثرات Web Audio'); return; }
+      if (!AC) return;
       audioCtx = new AC(); setupAudioBus();
       const osc = audioCtx.createOscillator(); humGain = audioCtx.createGain();
       osc.type = 'sawtooth'; osc.frequency.value = 58; humGain.gain.value = 0;
@@ -510,17 +320,9 @@
     function playerSpeak(text, urgent = false) { const el = document.getElementById('intro-caption'); el.textContent = text; el.style.display = text ? 'block' : 'none'; if (soundEnabled && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'ar-SA'; u.rate = urgent ? 1.15 : 0.96; window.speechSynthesis.speak(u); } catch (_) {} } }
 
     const forestVoiceBtn = document.getElementById('forest-voice-btn');
-    const forestLines = [
-      'هل يسمعني أحد؟!',
-      'المكان غريب جداً هنا...',
-      'أشعر أن شيئاً ما يراقبني!',
-      'أين المخرج من هذه الغابة؟'
-    ];
+    const forestLines = ['هل يسمعني أحد؟!', 'المكان غريب جداً هنا...', 'أشعر أن شيئاً ما يراقبني!', 'أين المخرج من هذه الغابة؟'];
     let forestLineIndex = 0;
-    function speakForestLine() {
-      playerSpeak(forestLines[forestLineIndex % forestLines.length], true);
-      forestLineIndex++;
-    }
+    function speakForestLine() { playerSpeak(forestLines[forestLineIndex % forestLines.length], true); forestLineIndex++; }
     forestVoiceBtn.addEventListener('click', speakForestLine);
 
     function switchToForestIntro() { gameState = 'forest'; introTimer = 0; spokenLine1 = false; document.getElementById('intro-gate').style.display = 'none'; document.getElementById('main-menu').classList.remove('open'); document.getElementById('menu-ghost-bg').classList.remove('visible'); document.getElementById('end-screen').style.display = 'none'; document.getElementById('flash-overlay').style.opacity = '0'; document.getElementById('vhs-hud').style.display = 'block'; forestVoiceBtn.style.display = 'block'; document.getElementById('stamina-hud').style.display = 'none'; document.getElementById('crosshair').style.display = 'none'; scene.background = new THREE.Color(0x070a06); scene.fog = new THREE.FogExp2(0x070a06, 0.085); buildForest(); if (backroomsGroup) backroomsGroup.visible = false; forestGroup.visible = true; entity.visible = false; camera.position.set(0, 1.7, 2); setCameraRotation(0, 0, 0); playerSpeak('هل هناك أحد هنا؟ الغابة مظلمة جداً...', false); }
@@ -531,11 +333,7 @@
       flashPower = parseFloat(optFlash.value);
       renderer.setPixelRatio(optQuality.value === 'low' ? 0.75 : (optQuality.value === 'medium' ? 1 : Math.min(window.devicePixelRatio || 1, 2)));
       renderer.setSize(window.innerWidth, window.innerHeight);
-      if (gameState === 'forest' || gameState === 'gate' || gameState === 'fall') {
-        scene.fog = new THREE.FogExp2(0x070a06, 0.085);
-      } else {
-        scene.fog = new THREE.FogExp2(0x1a1608, parseFloat(optFog.value));
-      }
+      scene.fog = new THREE.FogExp2((gameState === 'forest' || gameState === 'gate' || gameState === 'fall') ? 0x070a06 : 0x1a1608, (gameState === 'forest' || gameState === 'gate' || gameState === 'fall') ? 0.085 : parseFloat(optFog.value));
       flashlight.intensity = flashlightOn ? flashPower : 0;
       updateAudioSettings();
       saveSettingsToStorage();
@@ -550,15 +348,13 @@
     document.getElementById('watch-intro-btn').addEventListener('click', () => { initAudio(); switchToForestIntro(); });
     document.getElementById('play-btn').addEventListener('click', () => { initAudio(); startPlay(); });
     document.getElementById('replay-intro-btn').addEventListener('click', () => { initAudio(); switchToForestIntro(); });
-    document.getElementById('restart-btn').addEventListener('click', () => { if (MP.isHost) { currentMazeSeed = (Date.now() % 1000000000) + 1; MP.conns.forEach(c => { if (c.open) c.send({ type: 'seed', seed: currentMazeSeed }); }); } buildBackrooms(currentMazeSeed); startPlay(); });
+    document.getElementById('multiplayer-btn').addEventListener('click', () => { window.location.href = 'multiplayer.html'; });
+    document.getElementById('gate-mp-btn').addEventListener('click', () => { window.location.href = 'multiplayer.html'; });
+    document.getElementById('restart-btn').addEventListener('click', () => { currentMazeSeed = (Date.now() % 1000000000) + 1; buildBackrooms(currentMazeSeed); startPlay(); });
     document.getElementById('back-menu-btn').addEventListener('click', () => { document.getElementById('end-screen').style.display = 'none'; switchToBackroomsMenu(); });
 
     function toggleFlashlight() { flashlightOn = !flashlightOn; flashlight.intensity = flashlightOn ? flashPower : 0; playClickSound(); document.getElementById('flash-status').textContent = flashlightOn ? 'ON' : 'OFF'; }
-    window.addEventListener('keydown', e => {
-      keys[e.code] = true;
-      if (e.code === 'KeyF' && gameState === 'play') toggleFlashlight();
-      if (e.code === 'KeyV' && (gameState === 'forest' || gameState === 'play')) speakForestLine();
-    });
+    window.addEventListener('keydown', e => { keys[e.code] = true; if (e.code === 'KeyF' && gameState === 'play') toggleFlashlight(); if (e.code === 'KeyV' && (gameState === 'forest' || gameState === 'play')) speakForestLine(); });
     window.addEventListener('keyup', e => { keys[e.code] = false; });
     renderer.domElement.addEventListener('click', () => { if (gameState === 'play' && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.(); });
     window.addEventListener('mousemove', e => { if (gameState !== 'play' || document.pointerLockElement !== renderer.domElement) return; yaw -= e.movementX * 0.0022; pitch = Math.max(-0.85, Math.min(0.85, pitch - e.movementY * 0.0022)); });
@@ -577,7 +373,7 @@
 
     function isWall(x, z) { const r = 0.45; for (const [px, pz] of [[x-r,z-r],[x+r,z-r],[x-r,z+r],[x+r,z+r]]) { const gx = Math.round(px/CELL), gz = Math.round(pz/CELL); if (gz < 0 || gz >= GRID || gx < 0 || gx >= GRID || MAP[gz][gx] === 1) return true; } return false; }
     function triggerLose() { gameState = 'over'; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('jumpscare').style.display = 'flex'; playJumpscareSound(); setTimeout(() => { document.getElementById('jumpscare').style.display = 'none'; document.getElementById('end-title').textContent = 'انقطع التسجيل!'; document.getElementById('end-title').style.color = '#ff4d4d'; document.getElementById('end-msg').textContent = 'أمسك بك الكيان داخل الممرات...'; document.getElementById('end-screen').style.display = 'flex'; }, 1150); }
-    function triggerWin() { gameState = 'over'; window.dispatchEvent(new CustomEvent('br:level-complete', { detail: { level: 0 } })); document.exitPointerLock?.(); mobileControls.style.display = 'none'; try { if (MP.peer && MP.peer.id) { sessionStorage.setItem('br_mp_role', MP.isHost ? 'host' : 'guest'); sessionStorage.setItem('br_mp_room', MP.isHost ? MP.peer.id : (MP.conns[0]?.peer || '')); sessionStorage.setItem('br_mp_name', getMyName()); } } catch (_) {} document.getElementById('end-title').textContent = 'اكتمل المستوى 0!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'جاري الانتقال إلى Level 1 (الحمّام)...'; document.getElementById('end-screen').style.display = 'flex'; setTimeout(() => { window.location.href = 'level1.html'; }, 1500); }
+    function triggerWin() { gameState = 'over'; document.exitPointerLock?.(); mobileControls.style.display = 'none'; document.getElementById('end-title').textContent = 'اكتمل المستوى 0!'; document.getElementById('end-title').style.color = '#4dff88'; document.getElementById('end-msg').textContent = 'نجوت من متاهة المستوى 0!'; document.getElementById('end-screen').style.display = 'flex'; }
 
     let lastRender = 0, frameCount = 0, fpsTimer = performance.now();
     function animate(now) {
@@ -597,24 +393,15 @@
         if (wantsSprint) { breathTimer -= dt; if (breathTimer <= 0) { playBreathSound(1 - stamina/100); breathTimer = 0.55; } }
         if (moving) { const len = Math.max(1, Math.hypot(forward, right)); forward /= len; right /= len; const dx = (-Math.sin(yaw)*forward + Math.cos(yaw)*right)*speed*dt, dz = (-Math.cos(yaw)*forward - Math.sin(yaw)*right)*speed*dt; if (!isWall(playerPos.x+dx, playerPos.z)) playerPos.x += dx; if (!isWall(playerPos.x, playerPos.z+dz)) playerPos.z += dz; bobTime += dt*(wantsSprint ? 13 : 8); stepTimer -= dt; if (stepTimer <= 0) { playFootstep(wantsSprint); stepTimer = wantsSprint ? 0.3 : 0.48; } }
         camera.position.set(playerPos.x, 1.65 + (moving ? Math.sin(bobTime)*0.05 : 0), playerPos.z); setCameraRotation(yaw, pitch, 0);
-        const sharedSession = !!(MP.peer && MP.conns.length);
-        let targets = [{ id: MP.peer?.id || 'local', pos: playerPos }];
-        if (MP.isHost) MP.remoteMeshes.forEach((mesh, id) => targets.push({ id, pos: mesh.position }));
-        if (!sharedSession || MP.isHost) {
-          let target = targets[0], best = Infinity;
-          for (const candidate of targets) { const d = Math.hypot(candidate.pos.x - entity.position.x, candidate.pos.z - entity.position.z); if (d < best) { best = d; target = candidate; } }
-          monsterNetworkTarget = target.id;
-          const toP = new THREE.Vector3(target.pos.x - entity.position.x, 0, target.pos.z - entity.position.z);
-          if (best > 0.2) { toP.normalize(); const ex = entity.position.x + toP.x*1.9*dt, ez = entity.position.z + toP.z*1.9*dt; if (!isWall(ex, entity.position.z)) entity.position.x = ex; if (!isWall(entity.position.x, ez)) entity.position.z = ez; }
-          entity.lookAt(target.pos.x, 0, target.pos.z);
-          if (sharedSession && MP.isHost && best < 1.2 && target.id !== MP.peer?.id) MP.conns.forEach(c => { if (c.open && c.peer === target.id) c.send({ type: 'caught', playerId: target.id }); });
-        }
-        const toLocal = Math.hypot(playerPos.x - entity.position.x, playerPos.z - entity.position.z);
-        const danger = Math.max(0, Math.min(1, (11 - toLocal)/9));
+        const toP = new THREE.Vector3(playerPos.x - entity.position.x, 0, playerPos.z - entity.position.z);
+        const dist = toP.length();
+        if (dist > 0.2) { toP.normalize(); const ex = entity.position.x + toP.x*1.9*dt, ez = entity.position.z + toP.z*1.9*dt; if (!isWall(ex, entity.position.z)) entity.position.x = ex; if (!isWall(entity.position.x, ez)) entity.position.z = ez; }
+        entity.lookAt(playerPos.x, 0, playerPos.z);
+        const danger = Math.max(0, Math.min(1, (11 - dist)/9));
         monsterAnim += dt * 7; armL.rotation.x = Math.sin(monsterAnim)*0.5; armR.rotation.x = -Math.sin(monsterAnim)*0.5;
         if (danger > 0.1) { heartbeatTimer -= dt; if (heartbeatTimer <= 0) { playHeartbeat(danger); heartbeatTimer = 0.5; } }
         document.getElementById('danger-vignette').style.opacity = danger.toFixed(2);
-        if (toLocal < 1.2) triggerLose(); else if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 1.6) triggerWin();
+        if (dist < 1.2) triggerLose(); else if (Math.hypot(playerPos.x - exitPos.x, playerPos.z - exitPos.z) < 1.6) triggerWin();
       }
       renderer.render(scene, camera);
     }

@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Backrooms - اللعب الجماعي (المستوى 0)</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0d0b04; font-family: 'Segoe UI', Tahoma, sans-serif; color: #f3e9b5; }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    #lobby-screen { position: fixed; inset: 0; z-index: 60; background: radial-gradient(circle, #1f1b0c 0%, #090804 85%); display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
+    .card { width: min(460px, 95vw); background: rgba(18, 16, 7, 0.94); border: 1px solid rgba(245, 223, 120, 0.4); border-radius: 14px; padding: 22px; box-shadow: 0 12px 40px rgba(0,0,0,0.6); }
+    .card h1 { margin: 0 0 6px; color: #f5df78; font-size: 1.7rem; text-align: center; }
+    .card p.sub { margin: 0 0 16px; color: #cfc38b; font-size: 0.86rem; text-align: center; }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+    .field { flex: 1; display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+    .field label { font-size: 0.78rem; color: #e6dca8; }
+    input, select { background: #19160a; color: #f5df78; border: 1px solid rgba(245, 223, 120, 0.4); border-radius: 8px; padding: 8px 10px; font-size: 0.88rem; outline: none; user-select: text; -webkit-user-select: text; }
+    .btn { background: #d9be48; color: #191607; border: none; padding: 11px 16px; font-size: 0.95rem; font-weight: bold; border-radius: 10px; cursor: pointer; width: 100%; }
+    .btn:active { transform: scale(0.98); }
+    .btn-green { background: #2d8f53; color: #eafff2; }
+    .btn-dark { background: #221e0e; color: #f5df78; border: 1px solid rgba(245, 223, 120, 0.4); }
+    .players-box { background: rgba(0,0,0,0.38); border: 1px solid rgba(245,223,120,0.22); border-radius: 10px; padding: 10px; margin: 12px 0; max-height: 150px; overflow-y: auto; font-size: 0.85rem; }
+    .player-item { display: flex; justify-content: space-between; padding: 4px 6px; border-bottom: 1px solid rgba(245,223,120,0.1); }
+    .room-code { text-align: center; background: rgba(245,223,120,0.12); border: 1px dashed #f5df78; padding: 8px; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 1.05rem; letter-spacing: 1px; margin: 8px 0; user-select: text; -webkit-user-select: text; }
+
+    #hud { position: fixed; inset: 12px; pointer-events: none; z-index: 25; display: none; font-size: 0.9rem; text-shadow: 0 1px 4px #000; }
+    #hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .pill { background: rgba(12, 10, 4, 0.82); border: 1px solid rgba(245, 223, 120, 0.4); border-radius: 999px; padding: 6px 14px; font-weight: bold; }
+    #role-badge.monster { color: #ff5555; border-color: #ff4444; background: rgba(60, 5, 5, 0.88); }
+    #role-badge.survivor { color: #7dffaa; border-color: #4dff88; background: rgba(8, 40, 20, 0.88); }
+    #role-badge.caught { color: #ccc; border-color: #777; background: rgba(30, 30, 30, 0.88); }
+    #stamina-hud { position: fixed; bottom: 24px; left: 16px; width: 120px; display: none; z-index: 25; pointer-events: none; }
+    #stamina-wrap { width: 100%; height: 8px; background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.45); margin-top: 3px; border-radius: 4px; overflow: hidden; }
+    #stamina-bar { width: 100%; height: 100%; background: #f5df78; }
+
+    #chat-box { position: fixed; bottom: 12px; right: 12px; width: min(290px, 82vw); z-index: 40; background: rgba(12, 10, 4, 0.82); border: 1px solid rgba(245, 223, 120, 0.35); border-radius: 10px; padding: 7px; display: flex; flex-direction: column; gap: 5px; }
+    #chat-messages { max-height: 110px; overflow-y: auto; touch-action: pan-y; font-size: 0.78rem; line-height: 1.4; display: flex; flex-direction: column; gap: 3px; }
+    .chat-sys { color: #ff9c6e; font-weight: bold; }
+    #chat-input { flex: 1; padding: 5px 8px; font-size: 0.8rem; }
+    #chat-send { padding: 5px 10px; font-size: 0.8rem; width: auto; }
+
+    #result-screen { position: fixed; inset: 0; z-index: 80; background: rgba(8, 7, 3, 0.92); display: none; align-items: center; justify-content: center; padding: 16px; }
+    #crosshair { position: fixed; top: 50%; left: 50%; width: 5px; height: 5px; background: rgba(255,245,190,0.6); border-radius: 50%; transform: translate(-50%,-50%); pointer-events: none; z-index: 10; display: none; }
+    #toast { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); z-index: 90; background: rgba(140, 20, 20, 0.94); border: 1px solid #ff7a7a; color: #fff; padding: 8px 16px; border-radius: 8px; font-size: 0.86rem; display: none; }
+
+    #mobile-controls { position: fixed; inset: 0; pointer-events: none; z-index: 30; display: none; }
+    #joystick-zone { position: absolute; bottom: 26px; left: 26px; width: 116px; height: 116px; border-radius: 50%; background: rgba(245,223,120,0.15); border: 2px solid rgba(245,223,120,0.45); pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+    #joystick-knob { width: 46px; height: 46px; border-radius: 50%; background: rgba(245,223,120,0.8); }
+    #look-zone { position: absolute; top: 0; right: 0; width: 55%; height: 100%; pointer-events: auto; }
+    .mobile-btn { position: absolute; border-radius: 50%; background: rgba(245,223,120,0.22); border: 2px solid rgba(245,223,120,0.65); color: #fff6c2; font-weight: bold; pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+    #sprint-btn { bottom: 135px; left: 28px; width: 66px; height: 66px; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+
+  <div id="lobby-screen">
+    <div class="card">
+      <h1>اللعب الجماعي • المستوى 0</h1>
+      <p class="sub">يُختار لاعب عشوائي (أو أكثر) ليكون الوحش ويطارد البقية قبل انتهاء الوقت!</p>
+
+      <div class="field">
+        <label for="player-name">اسمك داخل الغرفة</label>
+        <input id="player-name" type="text" placeholder="Explorer" value="Explorer" maxlength="16" />
+      </div>
+
+      <div class="row">
+        <button id="host-btn" class="btn btn-green" type="button">إنشاء غرفة</button>
+        <button id="back-btn" class="btn btn-dark" type="button" style="width:auto; white-space:nowrap;">العودة</button>
+      </div>
+
+      <div class="row">
+        <input id="join-id" type="text" placeholder="أدخل رمز الغرفة" style="flex:1;" />
+        <button id="join-btn" class="btn" type="button" style="width:auto;">دخول</button>
+      </div>
+
+      <div id="room-code-box" class="room-code" style="display:none;"></div>
+
+      <div class="row">
+        <div class="field" style="margin:0;">
+          <label for="opt-duration">مدة الجولة (ثانية)</label>
+          <select id="opt-duration">
+            <option value="60">60 ثانية (دقيقة)</option>
+            <option value="120" selected>120 ثانية (دقيقتان)</option>
+            <option value="180">180 ثانية (3 دقائق)</option>
+            <option value="300">300 ثانية (5 دقائق)</option>
+          </select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="opt-monsters">عدد الوحوش</label>
+          <select id="opt-monsters">
+            <option value="1" selected>1 وحش</option>
+            <option value="2">2 وحش</option>
+            <option value="3">3 وحوش</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="players-box" id="players-list">
+        <div style="text-align:center; color:#b9ad7b;">أنشئ غرفة أو ادخل إلى غرفة لبدء اللعب</div>
+      </div>
+
+      <button id="start-match-btn" class="btn" type="button" style="display:none;">ابدأ الجولة الآن</button>
+      <div id="lobby-status" style="margin-top:8px; font-size:0.8rem; text-align:center; color:#cfc38b;">الحالة: غير متصل</div>
+    </div>
+  </div>
+
+  <div id="hud">
+    <div id="hud-top">
+      <div id="role-badge" class="pill survivor">الدور: ناجٍ</div>
+      <div id="timer-badge" class="pill">02:00</div>
+      <div id="alive-badge" class="pill">الناجون: 1</div>
+    </div>
+  </div>
+  <div id="stamina-hud">STAMINA<div id="stamina-wrap"><div id="stamina-bar"></div></div></div>
+  <div id="crosshair"></div>
+  <div id="toast"></div>
+
+  <div id="chat-box">
+    <div id="chat-messages"></div>
+    <div class="row" style="margin:0;">
+      <input id="chat-input" type="text" placeholder="رسالة..." maxlength="140" />
+      <button id="chat-send" class="btn" type="button">إرسال</button>
+    </div>
+  </div>
+
+  <div id="mobile-controls">
+    <div id="look-zone"></div>
+    <div id="joystick-zone"><div id="joystick-knob"></div></div>
+    <button id="sprint-btn" class="mobile-btn">ركض</button>
+  </div>
+
+  <div id="result-screen">
+    <div class="card" style="text-align:center;">
+      <h1 id="result-title">انتهت الجولة</h1>
+      <p id="result-msg" style="color:#e6dca8; line-height:1.6;"></p>
+      <button id="play-again-btn" class="btn" type="button" style="margin-bottom:8px;">العودة للوبي</button>
+      <button id="result-back-btn" class="btn btn-dark" type="button">العودة للقائمة الرئيسية</button>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script>
+    const GRID = 15, CELL = 4, WALL_H = 3.5;
+    let MAP = [], backroomsGroup = null, currentSeed = (Date.now() % 1000000000) + 1;
+    let spawnPositions = [];
+    let exitPos = new THREE.Vector3(0, 0, 0);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1a1608);
+    scene.fog = new THREE.FogExp2(0x1a1608, 0.09);
+
+    const camera = new THREE.PerspectiveCamera(74, window.innerWidth / window.innerHeight, 0.1, 50);
+    camera.rotation.order = 'YXZ';
+    scene.add(camera);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    document.body.appendChild(renderer.domElement);
+
+    scene.add(new THREE.HemisphereLight(0x6d8266, 0x0a0d08, 0.55));
+    const flashlight = new THREE.SpotLight(0xfff5cc, 3.8, 25, Math.PI / 5, 0.5, 1.0);
+    flashlight.position.set(0.15, -0.1, 0);
+    const flashTarget = new THREE.Object3D();
+    flashTarget.position.set(0, -0.05, -5);
+    camera.add(flashlight, flashTarget);
+    flashlight.target = flashTarget;
+
+    function makeTexture(size, drawFn, repeat = 1) {
+      const c = document.createElement('canvas'); c.width = size; c.height = size;
+      drawFn(c.getContext('2d'), size);
+      const tex = new THREE.CanvasTexture(c);
+      if (repeat > 1) { tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(repeat, repeat); }
+      return tex;
+    }
+
+    const wallMat = new THREE.MeshLambertMaterial({ map: makeTexture(128, (ctx, s) => { ctx.fillStyle = '#c8b458'; ctx.fillRect(0, 0, s, s); ctx.fillStyle = '#6f5f28'; ctx.fillRect(0, s - 12, s, 12); }) });
+    const floorMat = new THREE.MeshLambertMaterial({ map: makeTexture(128, (ctx, s) => { ctx.fillStyle = '#7e6c32'; ctx.fillRect(0, 0, s, s); }, GRID) });
+    const ceilMat = new THREE.MeshBasicMaterial({ map: makeTexture(128, (ctx, s) => { ctx.fillStyle = '#b9a868'; ctx.fillRect(0, 0, s, s); }, GRID) });
+    const wallGeo = new THREE.BoxGeometry(CELL, WALL_H, CELL);
+
+    function createSeededRandom(seed) { let s = (seed >>> 0) || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+    function generateMaze(size, seed) {
+      const rand = createSeededRandom(seed), grid = Array.from({ length: size }, () => Array(size).fill(1)), stack = [[1, 1]];
+      grid[1][1] = 0;
+      const dirs = [[0, -2], [2, 0], [0, 2], [-2, 0]];
+      while (stack.length) {
+        const [cx, cz] = stack[stack.length - 1];
+        dirs.sort(() => rand() - 0.5);
+        let carved = false;
+        for (const [dx, dz] of dirs) {
+          const nx = cx + dx, nz = cz + dz;
+          if (nx > 0 && nx < size - 1 && nz > 0 && nz < size - 1 && grid[nz][nx] === 1) {
+            grid[cz + dz / 2][cx + dx / 2] = 0; grid[nz][nx] = 0; stack.push([nx, nz]); carved = true; break;
+          }
+        }
+        if (!carved) stack.pop();
+      }
+      for (let z = 1; z < size - 1; z++) for (let x = 1; x < size - 1; x++) if (grid[z][x] === 1 && rand() < 0.14) grid[z][x] = 0;
+      grid[1][1] = 3;
+      grid[size - 2][size - 2] = 2;
+      return grid;
+    }
+
+    function buildBackrooms(seed) {
+      currentSeed = seed;
+      if (backroomsGroup) scene.remove(backroomsGroup);
+      backroomsGroup = new THREE.Group();
+      MAP = generateMaze(GRID, seed);
+      const mapW = GRID * CELL;
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), floorMat);
+      floor.rotation.x = -Math.PI / 2; floor.position.set(mapW / 2 - CELL / 2, 0, mapW / 2 - CELL / 2);
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(mapW, mapW), ceilMat);
+      ceil.rotation.x = Math.PI / 2; ceil.position.set(mapW / 2 - CELL / 2, WALL_H, mapW / 2 - CELL / 2);
+      backroomsGroup.add(floor, ceil);
+
+      const walls = [];
+      spawnPositions = [];
+      for (let z = 0; z < GRID; z++) for (let x = 0; x < GRID; x++) {
+        const v = MAP[z][x], wx = x * CELL, wz = z * CELL;
+        if (v === 1) walls.push({ wx, wz });
+        else {
+          spawnPositions.push(new THREE.Vector3(wx, 1.65, wz));
+          if (v === 2) {
+            exitPos.set(wx, 1.2, wz);
+            const door = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.7, 0.35), new THREE.MeshBasicMaterial({ color: 0x28ff78 }));
+            door.position.set(wx, 1.35, wz);
+            backroomsGroup.add(door);
+          }
+        }
+      }
+      const mesh = new THREE.InstancedMesh(wallGeo, wallMat, walls.length), dummy = new THREE.Object3D();
+      walls.forEach((p, i) => { dummy.position.set(p.wx, WALL_H / 2, p.wz); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix); });
+      backroomsGroup.add(mesh);
+      scene.add(backroomsGroup);
+    }
+
+    function isWall(x, z) {
+      const r = 0.45;
+      for (const [px, pz] of [[x - r, z - r], [x + r, z - r], [x - r, z + r], [x + r, z + r]]) {
+        const gx = Math.round(px / CELL), gz = Math.round(pz / CELL);
+        if (gz < 0 || gz >= GRID || gx < 0 || gx >= GRID || MAP[gz][gx] === 1) return true;
+      }
+      return false;
+    }
+
+    function makeNameSprite(text, color = '#f5df78') {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = 'rgba(0,0,0,0.68)'; ctx.fillRect(0, 8, 256, 48);
+      ctx.fillStyle = color; ctx.font = 'bold 26px Tahoma'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text.slice(0, 14), 128, 32);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true }));
+      sp.position.set(0, 3.2, 0); sp.scale.set(1.7, 0.42, 1);
+      return sp;
+    }
+
+    function createSurvivorMesh(name) {
+      const g = new THREE.Group();
+      const suitMat = new THREE.MeshLambertMaterial({ color: 0xd4b838 });
+      const trimMat = new THREE.MeshLambertMaterial({ color: 0x242621 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.85, 0.32), suitMat); body.position.y = 1.1;
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), suitMat); head.position.y = 1.78;
+      const lLeg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 0.22), trimMat); lLeg.position.set(-0.15, 0.35, 0);
+      const rLeg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.7, 0.22), trimMat); rLeg.position.set(0.15, 0.35, 0);
+      const sp = makeNameSprite(name, '#7dffaa');
+      sp.position.set(0, 2.55, 0);
+      g.add(body, head, lLeg, rLeg, sp);
+      return g;
+    }
+
+    function createMonsterMesh(name) {
+      const entity = new THREE.Group();
+      const darkMat = new THREE.MeshBasicMaterial({ color: 0x050404 });
+      const boneMat = new THREE.MeshBasicMaterial({ color: 0x261f1a });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff1111 });
+
+      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.08, 1.95, 6), darkMat); torso.position.y = 1.65;
+      const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 1.4, 5), darkMat); armL.position.set(-0.52, 1.75, 0.15);
+      const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.03, 1.4, 5), darkMat); armR.position.set(0.52, 1.75, 0.15);
+      const legL = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.04, 1.35, 5), darkMat); legL.position.set(-0.16, 0.65, 0);
+      const legR = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.04, 1.35, 5), darkMat); legR.position.set(0.16, 0.65, 0);
+
+      const entityHead = new THREE.Group(); entityHead.position.set(0, 2.8, 0.14);
+      const skull = new THREE.Mesh(new THREE.SphereGeometry(0.26, 7, 7), darkMat); skull.scale.set(0.9, 1.3, 0.95);
+      const jaw = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.24, 0.12), boneMat); jaw.position.set(0, -0.2, 0.19);
+      const eL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat); eL.position.set(-0.1, 0.08, 0.21);
+      const eR = new THREE.Mesh(new THREE.SphereGeometry(0.07, 6, 6), eyeMat); eR.position.set(0.1, 0.08, 0.21);
+      entityHead.add(skull, jaw, eL, eR);
+
+      entity.add(torso, armL, armR, legL, legR, entityHead, makeNameSprite(name + ' (وحش)', '#ff5555'));
+      entity.userData = { armL, armR };
+      return entity;
+    }
+
+    function escapeHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._tm); t._tm = setTimeout(() => t.style.display = 'none', 3200); }
+    function appendChat(sender, text, isSys = false) {
+      const box = document.getElementById('chat-messages');
+      const d = document.createElement('div');
+      if (isSys) { d.className = 'chat-sys'; d.textContent = `• ${text}`; }
+      else { d.innerHTML = `<b style="color:#f5df78;">${escapeHtml(sender)}:</b> <span>${escapeHtml(text)}</span>`; }
+      box.appendChild(d); box.scrollTop = box.scrollHeight;
+    }
+
+    const MP = {
+      peer: null, id: 'local', isHost: false, conns: new Map(),
+      players: new Map(),
+      phase: 'lobby',
+      timeLeft: 120, timerInterval: null
+    };
+
+    const lobbyScreen = document.getElementById('lobby-screen');
+    const lobbyStatus = document.getElementById('lobby-status');
+    const playersListEl = document.getElementById('players-list');
+    const startMatchBtn = document.getElementById('start-match-btn');
+    const roomCodeBox = document.getElementById('room-code-box');
+    const hudEl = document.getElementById('hud');
+    const roleBadge = document.getElementById('role-badge');
+    const timerBadge = document.getElementById('timer-badge');
+    const aliveBadge = document.getElementById('alive-badge');
+    const staminaHud = document.getElementById('stamina-hud');
+    const resultScreen = document.getElementById('result-screen');
+    const mobileControls = document.getElementById('mobile-controls');
+
+    function getMyName() { return (document.getElementById('player-name').value || 'Explorer').trim().slice(0, 16); }
+    function formatTime(sec) { const s = Math.max(0, Math.floor(sec)); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
+
+    function renderPlayersList() {
+      playersListEl.innerHTML = '';
+      MP.players.forEach((p, id) => {
+        const div = document.createElement('div');
+        div.className = 'player-item';
+        const tag = id === MP.id ? ' (أنت)' : '';
+        div.innerHTML = `<span>${escapeHtml(p.name)}${tag}</span><span style="color:#f5df78;">${p.role === 'monster' ? 'وحش' : 'ناجٍ'}</span>`;
+        playersListEl.appendChild(div);
+      });
+      if (MP.isHost && MP.phase === 'lobby') startMatchBtn.style.display = 'block';
+    }
+
+    function clearRemoteMeshes() {
+      MP.players.forEach(p => { if (p.mesh) { scene.remove(p.mesh); p.mesh = null; } });
+    }
+
+    function syncRoleMesh(id) {
+      const p = MP.players.get(id);
+      if (!p || id === MP.id) return;
+      if (p.mesh) { scene.remove(p.mesh); p.mesh = null; }
+      if (p.role === 'caught') return;
+      p.mesh = p.role === 'monster' ? createMonsterMesh(p.name) : createSurvivorMesh(p.name);
+      p.mesh.position.set(p.x || 0, 0, p.z || 0);
+      scene.add(p.mesh);
+    }
+
+    function broadcast(data, exceptId = null) {
+      MP.conns.forEach((conn, id) => {
+        if (conn.open && id !== exceptId) conn.send(data);
+      });
+    }
+
+    function updateHud() {
+      const me = MP.players.get(MP.id);
+      if (me) {
+        roleBadge.className = 'pill ' + me.role;
+        roleBadge.textContent = me.role === 'monster' ? 'الدور: أنت الوحش! طاردهم' : (me.role === 'caught' ? 'الدور: تم إمساكك (مشاهد)' : 'الدور: ناجٍ! اهرب');
+      }
+      timerBadge.textContent = formatTime(MP.timeLeft);
+      let aliveCount = 0;
+      MP.players.forEach(p => { if (p.role === 'survivor') aliveCount++; });
+      aliveBadge.textContent = `الناجون: ${aliveCount}`;
+    }
+
+    function endMatch(reason, winnersText) {
+      MP.phase = 'ended';
+      clearInterval(MP.timerInterval);
+      document.exitPointerLock?.();
+      hudEl.style.display = 'none';
+      staminaHud.style.display = 'none';
+      mobileControls.style.display = 'none';
+      document.getElementById('crosshair').style.display = 'none';
+      document.getElementById('result-title').textContent = winnersText;
+      document.getElementById('result-msg').textContent = reason;
+      resultScreen.style.display = 'flex';
+    }
+
+    function checkWinCondition() {
+      if (!MP.isHost || MP.phase !== 'playing') return;
+      let survivors = 0;
+      MP.players.forEach(p => { if (p.role === 'survivor') survivors++; });
+      if (survivors === 0) {
+        const msg = { type: 'end', title: 'فاز الوحوش!', reason: 'تم إمساك جميع الناجين في المستوى 0.' };
+        broadcast(msg);
+        endMatch(msg.reason, msg.title);
+      }
+    }
+
+    function startMatchHost() {
+      const ids = Array.from(MP.players.keys());
+      const monsterCountReq = parseInt(document.getElementById('opt-monsters').value, 10) || 1;
+      const monsterCount = Math.max(1, Math.min(monsterCountReq, Math.max(1, ids.length - 1)));
+      const duration = parseInt(document.getElementById('opt-duration').value, 10) || 120;
+      const seed = (Date.now() % 1000000000) + 1;
+
+      const shuffled = [...ids].sort(() => Math.random() - 0.5);
+      const monsterSet = new Set(shuffled.slice(0, ids.length === 1 ? 1 : monsterCount));
+
+      buildBackrooms(seed);
+      const spawns = [...spawnPositions].sort(() => Math.random() - 0.5);
+      const rolesObj = {};
+      const posObj = {};
+      ids.forEach((id, idx) => {
+        const p = MP.players.get(id);
+        p.role = monsterSet.has(id) ? 'monster' : 'survivor';
+        const sp = spawns[idx % spawns.length];
+        p.x = sp.x; p.z = sp.z; p.yaw = 0;
+        rolesObj[id] = p.role;
+        posObj[id] = { x: p.x, z: p.z };
+      });
+
+      const payload = { type: 'start', seed, duration, roles: rolesObj, positions: posObj };
+      broadcast(payload);
+      applyMatchStart(payload);
+    }
+
+    function applyMatchStart(msg) {
+      clearRemoteMeshes();
+      buildBackrooms(msg.seed);
+      MP.timeLeft = msg.duration;
+      MP.phase = 'playing';
+
+      Object.entries(msg.roles).forEach(([id, role]) => {
+        const p = MP.players.get(id) || { name: id.slice(0, 8), role: 'survivor', x: 0, z: 0, yaw: 0, mesh: null };
+        p.role = role;
+        if (msg.positions && msg.positions[id]) { p.x = msg.positions[id].x; p.z = msg.positions[id].z; }
+        MP.players.set(id, p);
+        if (id === MP.id) { playerPos.set(p.x, 1.65, p.z); yaw = 0; pitch = 0; }
+        else syncRoleMesh(id);
+      });
+
+      lobbyScreen.style.display = 'none';
+      resultScreen.style.display = 'none';
+      hudEl.style.display = 'block';
+      staminaHud.style.display = 'block';
+      document.getElementById('crosshair').style.display = 'block';
+      if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) mobileControls.style.display = 'block';
+      updateHud();
+
+      const me = MP.players.get(MP.id);
+      showToast(me?.role === 'monster' ? 'أنت الوحش! طارد اللاعبين!' : 'اهرب من الوحوش حتى ينتهي الوقت!');
+
+      clearInterval(MP.timerInterval);
+      MP.timerInterval = setInterval(() => {
+        if (MP.phase !== 'playing') return;
+        MP.timeLeft -= 1;
+        updateHud();
+        if (MP.isHost && MP.timeLeft <= 0) {
+          const endMsg = { type: 'end', title: 'فاز الناجون!', reason: 'انتهى الوقت وبقي لاعبون أحياء!' };
+          broadcast(endMsg);
+          endMatch(endMsg.reason, endMsg.title);
+        }
+      }, 1000);
+    }
+
+    function sendRoster() {
+      const list = [];
+      MP.players.forEach((p, id) => list.push({ id, name: p.name, role: p.role }));
+      broadcast({ type: 'roster', players: list });
+    }
+
+    function bindConn(conn) {
+      conn.on('open', () => {
+        MP.conns.set(conn.peer, conn);
+        conn.send({ type: 'hello', name: getMyName() });
+        lobbyStatus.textContent = `متصل (${MP.conns.size} لاعب)`;
+      });
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'hello') {
+          const name = String(msg.name || 'Explorer').slice(0, 16);
+          MP.players.set(conn.peer, { name, role: 'survivor', x: CELL, z: CELL, yaw: 0, mesh: null });
+          appendChat('', `${name} انضم إلى الغرفة`, true);
+          renderPlayersList();
+          if (MP.isHost) sendRoster();
+        } else if (msg.type === 'roster' && Array.isArray(msg.players)) {
+          msg.players.forEach(item => {
+            if (!MP.players.has(item.id)) MP.players.set(item.id, { name: item.name, role: item.role, x: CELL, z: CELL, yaw: 0, mesh: null });
+            else { MP.players.get(item.id).name = item.name; MP.players.get(item.id).role = item.role; }
+          });
+          renderPlayersList();
+        } else if (msg.type === 'start') {
+          applyMatchStart(msg);
+        } else if (msg.type === 'pos' && msg.id) {
+          const p = MP.players.get(msg.id);
+          if (p && msg.id !== MP.id) {
+            p.x = msg.x; p.z = msg.z; p.yaw = msg.yaw || 0;
+            if (p.mesh) { p.mesh.position.set(p.x, 0, p.z); p.mesh.rotation.y = p.yaw; }
+          }
+          if (MP.isHost) broadcast(msg, conn.peer);
+        } else if (msg.type === 'caught' && msg.victimId) {
+          const v = MP.players.get(msg.victimId);
+          if (v && v.role === 'survivor') {
+            v.role = 'caught';
+            if (v.mesh) { scene.remove(v.mesh); v.mesh = null; }
+            appendChat('', `تم إمساك ${v.name}!`, true);
+            updateHud();
+            if (msg.victimId === MP.id) showToast('تم إمساكك! يمكنك مشاهدة الجولة الآن.');
+          }
+          if (MP.isHost) { broadcast(msg, conn.peer); checkWinCondition(); }
+        } else if (msg.type === 'end') {
+          endMatch(msg.reason, msg.title);
+        } else if (msg.type === 'chat') {
+          appendChat(msg.name || 'لاعب', msg.text || '');
+          if (MP.isHost) broadcast(msg, conn.peer);
+        }
+      });
+      conn.on('close', () => {
+        MP.conns.delete(conn.peer);
+        const p = MP.players.get(conn.peer);
+        if (p) { if (p.mesh) scene.remove(p.mesh); appendChat('', `${p.name} خرج من الغرفة`, true); MP.players.delete(conn.peer); }
+        renderPlayersList();
+        updateHud();
+        if (MP.isHost) { sendRoster(); checkWinCondition(); }
+      });
+    }
+
+    function initPeer(customId) {
+      if (typeof Peer === 'undefined') { lobbyStatus.textContent = 'PeerJS غير محمّل'; return; }
+      if (MP.peer) MP.peer.destroy();
+      MP.peer = customId ? new Peer(customId) : new Peer();
+      MP.peer.on('open', (id) => {
+        MP.id = id;
+        MP.players.clear();
+        MP.players.set(id, { name: getMyName(), role: 'survivor', x: CELL, z: CELL, yaw: 0, mesh: null });
+        if (MP.isHost) {
+          roomCodeBox.style.display = 'block';
+          roomCodeBox.textContent = id;
+          lobbyStatus.textContent = 'الغرفة جاهزة! شارك الرمز مع أصدقائك.';
+        } else {
+          lobbyStatus.textContent = 'تم الاتصال، جارٍ دخول الغرفة...';
+        }
+        renderPlayersList();
+      });
+      MP.peer.on('connection', bindConn);
+      MP.peer.on('error', (err) => { lobbyStatus.textContent = `خطأ في الاتصال: ${err.type || 'P2P'}`; });
+    }
+
+    document.getElementById('host-btn').addEventListener('click', () => {
+      MP.isHost = true;
+      initPeer('BR-' + Math.random().toString(36).slice(2, 7).toUpperCase());
+    });
+    document.getElementById('join-btn').addEventListener('click', () => {
+      const targetId = document.getElementById('join-id').value.trim();
+      if (!targetId) return showToast('أدخل رمز الغرفة أولاً');
+      MP.isHost = false;
+      initPeer();
+      const wait = setInterval(() => {
+        if (MP.peer && MP.peer.open) {
+          clearInterval(wait);
+          bindConn(MP.peer.connect(targetId, { reliable: true }));
+        }
+      }, 200);
+    });
+    startMatchBtn.addEventListener('click', startMatchHost);
+    document.getElementById('back-btn').addEventListener('click', () => { window.location.href = 'index.html'; });
+    document.getElementById('result-back-btn').addEventListener('click', () => { window.location.href = 'index.html'; });
+    document.getElementById('play-again-btn').addEventListener('click', () => {
+      resultScreen.style.display = 'none';
+      lobbyScreen.style.display = 'flex';
+      MP.phase = 'lobby';
+      renderPlayersList();
+    });
+
+    function sendChat() {
+      const inp = document.getElementById('chat-input');
+      const text = inp.value.trim();
+      if (!text) return;
+      const name = getMyName();
+      appendChat(name, text);
+      broadcast({ type: 'chat', name, text });
+      inp.value = '';
+    }
+    document.getElementById('chat-send').addEventListener('click', sendChat);
+    document.getElementById('chat-input').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') sendChat(); });
+
+    let yaw = 0, pitch = 0, stamina = 100, monsterAnim = 0;
+    const playerPos = new THREE.Vector3(CELL, 1.65, CELL);
+    const keys = {};
+    let joyX = 0, joyY = 0, mobileSprinting = false;
+
+    window.addEventListener('keydown', e => { keys[e.code] = true; });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+    renderer.domElement.addEventListener('click', () => { if (MP.phase === 'playing' && document.pointerLockElement !== renderer.domElement) renderer.domElement.requestPointerLock?.(); });
+    window.addEventListener('mousemove', e => {
+      if (MP.phase !== 'playing' || document.pointerLockElement !== renderer.domElement) return;
+      yaw -= e.movementX * 0.0022;
+      pitch = Math.max(-0.85, Math.min(0.85, pitch - e.movementY * 0.0022));
+    });
+
+    const joyZone = document.getElementById('joystick-zone'), joyKnob = document.getElementById('joystick-knob'), lookZone = document.getElementById('look-zone');
+    let joyId = null, jCenter = { x: 0, y: 0 }, lookId = null, lx = 0, ly = 0;
+    joyZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joyId = t.identifier; const r = joyZone.getBoundingClientRect(); jCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, { passive: false });
+    joyZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyId) { let dx = t.clientX - jCenter.x, dy = t.clientY - jCenter.y; const d = Math.hypot(dx, dy); if (d > 40) { dx = dx / d * 40; dy = dy / d * 40; } joyKnob.style.transform = `translate(${dx}px,${dy}px)`; joyX = dx / 40; joyY = dy / 40; } }, { passive: false });
+    joyZone.addEventListener('touchend', () => { joyId = null; joyX = 0; joyY = 0; joyKnob.style.transform = 'translate(0,0)'; });
+    lookZone.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; lookId = t.identifier; lx = t.clientX; ly = t.clientY; }, { passive: false });
+    lookZone.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === lookId) { yaw -= (t.clientX - lx) * 0.0055; pitch = Math.max(-0.85, Math.min(0.85, pitch - (t.clientY - ly) * 0.0045)); lx = t.clientX; ly = t.clientY; } }, { passive: false });
+    lookZone.addEventListener('touchend', () => { lookId = null; });
+    document.getElementById('sprint-btn').addEventListener('touchstart', e => { e.preventDefault(); mobileSprinting = true; }, { passive: false });
+    document.getElementById('sprint-btn').addEventListener('touchend', () => { mobileSprinting = false; });
+
+    setInterval(() => {
+      if (MP.phase !== 'playing') return;
+      broadcast({ type: 'pos', id: MP.id, x: playerPos.x, z: playerPos.z, yaw });
+    }, 70);
+
+    let last = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - last) / 1000, 0.05); last = now;
+
+      if (MP.phase === 'playing') {
+        const me = MP.players.get(MP.id);
+        let forward = 0, right = 0;
+        if (keys['KeyW'] || keys['KeyZ'] || keys['ArrowUp']) forward += 1;
+        if (keys['KeyS'] || keys['ArrowDown']) forward -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) right += 1;
+        if (keys['KeyA'] || keys['KeyQ'] || keys['ArrowLeft']) right -= 1;
+        forward -= joyY; right += joyX;
+        const moving = Math.hypot(forward, right) > 0.08;
+        const wantsSprint = (keys['ShiftLeft'] || keys['ShiftRight'] || mobileSprinting) && moving && stamina > 5;
+        const isMonster = me?.role === 'monster';
+        const baseSpeed = isMonster ? 4.3 : 3.6;
+        const speed = wantsSprint ? baseSpeed * 1.55 : baseSpeed;
+        stamina = wantsSprint ? Math.max(0, stamina - 28 * dt) : Math.min(100, stamina + 18 * dt);
+        document.getElementById('stamina-bar').style.width = stamina + '%';
+
+        if (moving) {
+          const len = Math.max(1, Math.hypot(forward, right));
+          forward /= len; right /= len;
+          const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * right) * speed * dt;
+          const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * right) * speed * dt;
+          if (!isWall(playerPos.x + dx, playerPos.z)) playerPos.x += dx;
+          if (!isWall(playerPos.x, playerPos.z + dz)) playerPos.z += dz;
+        }
+        camera.position.set(playerPos.x, me?.role === 'caught' ? 2.4 : 1.65, playerPos.z);
+        camera.rotation.set(pitch, yaw, 0);
+
+        monsterAnim += dt * 7;
+        MP.players.forEach((p, id) => {
+          if (id !== MP.id && p.role === 'monster' && p.mesh && p.mesh.userData.armL) {
+            p.mesh.userData.armL.rotation.x = Math.sin(monsterAnim) * 0.5;
+            p.mesh.userData.armR.rotation.x = -Math.sin(monsterAnim) * 0.5;
+          }
+        });
+
+        if (isMonster) {
+          MP.players.forEach((p, id) => {
+            if (id !== MP.id && p.role === 'survivor') {
+              const dist = Math.hypot(playerPos.x - p.x, playerPos.z - p.z);
+              if (dist < 1.35) {
+                p.role = 'caught';
+                if (p.mesh) { scene.remove(p.mesh); p.mesh = null; }
+                broadcast({ type: 'caught', victimId: id });
+                appendChat('', `أمسكتَ بـ ${p.name}!`, true);
+                updateHud();
+                if (MP.isHost) checkWinCondition();
+              }
+            }
+          });
+        }
+      }
+      renderer.render(scene, camera);
+    }
+
+    buildBackrooms(currentSeed);
+    requestAnimationFrame(animate);
+    window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+  </script>
+</body>
+</html>
